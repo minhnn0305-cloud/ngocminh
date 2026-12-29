@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hoa Anh Đào — Gia Hân</title>
+    <meta name="description" content="Cây hoa anh đào 3D tương tác mừng sinh nhật Gia Hân">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600;1,700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050712;
+            font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+            color: #fff;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100vh;
+            display: block;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        #ui-layer {
+            position: fixed;
+            bottom: 16px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            pointer-events: none;
+            z-index: 100;
+            padding: 0 16px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(12, 10, 22, 0.68);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 192, 218, 0.44);
+            color: #FFD9E8;
+            padding: 7px 20px;
+            border-radius: 999px;
+            font-size: 14.5px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(255, 150, 190, 0.22);
+            text-shadow: 0 0 12px rgba(255, 170, 208, 0.55);
+            transition: color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .guide {
+            color: rgba(244, 234, 240, 0.9);
+            font-size: 12px;
+            text-align: center;
+            background: rgba(9, 8, 18, 0.56);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 205, 226, 0.14);
+            padding: 4px 14px;
+            border-radius: 999px;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+            line-height: 1.5;
+        }
+
+        .guide b {
+            color: #FFD5E6;
+            font-weight: 600;
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        #btnStart {
+            pointer-events: auto;
+            cursor: pointer;
+            background: linear-gradient(135deg, #FF7FB0 0%, #D9487E 100%);
+            color: #FFF;
+            border: 1.5px solid rgba(255, 226, 238, 0.8);
+            padding: 12px 42px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.8px;
+            box-shadow: 0 8px 28px rgba(217, 72, 126, 0.45), 0 0 24px rgba(255, 140, 185, 0.35);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            animation: gentlePulse 2.2s ease-in-out infinite;
+        }
+
+        #btnStart:hover {
+            transform: translateY(-1px) scale(1.03);
+            box-shadow: 0 12px 32px rgba(217, 72, 126, 0.6), 0 0 28px rgba(255, 160, 200, 0.5);
+        }
+
+        .mode-btn {
+            display: none;
+            cursor: pointer;
+            background: rgba(16, 14, 28, 0.62);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: rgba(255, 228, 238, 0.9);
+            border: 1px solid rgba(255, 192, 218, 0.28);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.22s ease;
+        }
+
+        .mode-btn:hover,
+        .mode-btn.active {
+            background: rgba(235, 108, 158, 0.32);
+            border-color: rgba(255, 198, 222, 0.72);
+            color: #fff;
+            box-shadow: 0 0 14px rgba(255, 145, 190, 0.28);
+        }
+
+        body.started .mode-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        #camera-preview {
+            display: none;
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            width: 108px;
+            height: 81px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1.5px solid rgba(255, 210, 228, 0.45);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+            transform: scaleX(-1);
+            opacity: 0.72;
+            z-index: 200;
+            pointer-events: none;
+            background: #000;
+        }
+
+        #error-log {
+            display: none;
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            color: #ffd0dc;
+            background: rgba(20, 12, 24, 0.85);
+            border: 1px solid rgba(255, 140, 175, 0.4);
+            border-radius: 10px;
+            font-size: 12px;
+            z-index: 999;
+            padding: 8px 14px;
+            max-width: 320px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="error-log"></div>
+    <div id="ui-layer">
+        <div id="status" class="badge">🌸 Chúc mừng sinh nhật 🌸</div>
+        <div class="guide">
+            🖐 <b>Xòe:</b> Tung hoa &nbsp;·&nbsp; 👌 <b>Pinch:</b> Xem ảnh &nbsp;·&nbsp; ✊ <b>Nắm:</b> Kết cây
+            &nbsp;·&nbsp; 🤲 <b>2 tay cong:</b> Trái tim
+        </div>
+        <div class="controls-row">
+            <button id="btnStart" onclick="startSystem()">Bắt đầu</button>
+            <button class="mode-btn active" data-mode="TREE" onclick="setManualMode('TREE')">🌸 Cây hoa</button>
+            <button class="mode-btn" data-mode="EXPLODE" onclick="setManualMode('EXPLODE')">✨ Tung hoa</button>
+            <button class="mode-btn" data-mode="PHOTO" onclick="setManualMode('PHOTO')">🖼️ Xem ảnh</button>
+            <button class="mode-btn" data-mode="HEART" onclick="setManualMode('HEART')">💖 Trái tim</button>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+    <video class="input_video" style="display:none" playsinline></video>
+    <canvas id="camera-preview" width="160" height="120"></canvas>
+
+    <script>
+        // ==========================================
+        // 1. CẤU HÌNH TÀI NGUYÊN & NỘI DUNG
+        // ==========================================
+        const TITLE_TEXT = "Chúc mừng sinh nhật"; // Đổi chữ trên ngọn cây ở đây
+        const MUSIC_URL = "./audio.mp3";
+        const bgMusic = new Audio(MUSIC_URL);
+        bgMusic.loop = true;
+        bgMusic.volume = 0.9;
+
+        // Danh sách ảnh thực tế trong thư mục ./img
+        const photoFiles = [
+            './img/1.png',
+            './img/3.png',
+            './img/4.png',
+            './img/5.png',
+            './img/6.png',
+            './img/7.png',
+            './img/8.png',
+            './img/9.png',
+            './img/10.png'
+        ];
+
+        const CONFIG = {
+            groundY: -22.5,
+            explodeRadius: 62,
+            photoOrbitRadius: 27,
+            heartSize: 28,
+            fallingCount: 320,
+            fallenCarpetCount: 900,
+            sparkleCount: 360
+        };
+
+        // ==========================================
+        // 2. BỘ SINH SỐ NGẪU NHIÊN CỐ ĐỊNH (DÁNG CÂY ĐẸP ĐỀU)
+        // ==========================================
+        function createSeededRandom(seed) {
+            let s = seed >>> 0;
+            return function () {
+                s += 0x6D2B79F5;
+                let t = Math.imul(s ^ (s >>> 15), 1 | s);
+                t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        const rand = createSeededRandom(20260503);
+
+        function randRange(min, max, rng = rand) {
+            return min + (max - min) * rng();
+        }
+
+        function randomInSphere(radius, rng = Math.random) {
+            const u = rng();
+            const v = rng();
+            const theta = 2 * Math.PI * u;
+            const phi = Math.acos(2 * v - 1);
+            const r = radius * Math.cbrt(rng());
+            return new THREE.Vector3(
+                r * Math.sin(phi) * Math.cos(theta),
+                r * Math.sin(phi) * Math.sin(theta),
+                r * Math.cos(phi)
+            );
+        }
+
+        // ==========================================
+        // 3. TẠO TEXTURE THỰC VẬT CHÂN THẬT (VỎ CÂY, CỤM HOA, NỤ, CÁNH HOA)
+        // ==========================================
+        function createCherryBarkTextures() {
+            const size = 512;
+            const colorCanvas = document.createElement('canvas');
+            colorCanvas.width = size;
+            colorCanvas.height = size;
+            const ctx = colorCanvas.getContext('2d');
+
+            const bumpCanvas = document.createElement('canvas');
+            bumpCanvas.width = size;
+            bumpCanvas.height = size;
+            const bctx = bumpCanvas.getContext('2d');
+
+            const rng = createSeededRandom(91827);
+
+            // Nền vỏ cây anh đào cổ thụ nâu gụ sẫm tự nhiên
+            const baseGrad = ctx.createLinearGradient(0, 0, size, 0);
+            baseGrad.addColorStop(0.0, '#1a100e');
+            baseGrad.addColorStop(0.28, '#281815');
+            baseGrad.addColorStop(0.55, '#1e1210');
+            baseGrad.addColorStop(0.82, '#2d1b17');
+            baseGrad.addColorStop(1.0, '#1a100e');
+            ctx.fillStyle = baseGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            bctx.fillStyle = '#707070';
+            bctx.fillRect(0, 0, size, size);
+
+            // Rãnh nứt dọc gồ ghề tự nhiên trên vỏ cây già
+            for (let i = 0; i < 320; i++) {
+                const x = rng() * size;
+                const y = rng() * size;
+                const h = 45 + rng() * 190;
+                const w = 1.5 + rng() * 6.5;
+                const dark = rng() > 0.32;
+                ctx.fillStyle = dark
+                    ? `rgba(10, 5, 4, ${0.28 + rng() * 0.38})`
+                    : `rgba(74, 48, 39, ${0.14 + rng() * 0.2})`;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.quadraticCurveTo(x + (rng() - 0.5) * 14, y + h * 0.5, x + (rng() - 0.5) * 8, y + h);
+                ctx.lineWidth = w;
+                ctx.strokeStyle = ctx.fillStyle;
+                ctx.stroke();
+
+                bctx.strokeStyle = dark
+                    ? `rgba(20, 20, 20, ${0.32 + rng() * 0.38})`
+                    : `rgba(195, 195, 195, ${0.2 + rng() * 0.28})`;
+                bctx.lineWidth = w;
+                bctx.stroke();
+            }
+
+            // Vằn ngang ngắn bất quy tắc (lenticels) đặc trưng vỏ anh đào
+            for (let i = 0; i < 180; i++) {
+                const x = rng() * size;
+                const y = rng() * size;
+                const len = 8 + rng() * 26;
+                const thick = 0.9 + rng() * 1.9;
+                const tilt = (rng() - 0.5) * 0.14;
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(tilt);
+                ctx.fillStyle = `rgba(12, 6, 5, ${0.28 + rng() * 0.24})`;
+                ctx.fillRect(-len * 0.5, thick * 0.5, len, thick * 0.7);
+
+                ctx.fillStyle = `rgba(${96 + Math.floor(rng() * 30)}, ${67 + Math.floor(rng() * 22)}, ${59 + Math.floor(rng() * 20)}, ${0.18 + rng() * 0.22})`;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, len * 0.5, thick * 0.55, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                bctx.save();
+                bctx.translate(x, y);
+                bctx.rotate(tilt);
+                bctx.fillStyle = `rgba(215, 215, 215, ${0.22 + rng() * 0.26})`;
+                bctx.beginPath();
+                bctx.ellipse(0, 0, len * 0.5, thick * 0.7, 0, 0, Math.PI * 2);
+                bctx.fill();
+                bctx.restore();
+            }
+
+            // Mảng rêu ẩm mềm tự nhiên
+            for (let i = 0; i < 34; i++) {
+                const x = rng() * size;
+                const y = rng() * size;
+                const r = 10 + rng() * 26;
+                const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+                g.addColorStop(0, `rgba(58, 72, 50, ${0.14 + rng() * 0.14})`);
+                g.addColorStop(1, 'rgba(58, 72, 50, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const colorTex = new THREE.CanvasTexture(colorCanvas);
+            colorTex.wrapS = THREE.RepeatWrapping;
+            colorTex.wrapT = THREE.RepeatWrapping;
+
+            const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+            bumpTex.wrapS = THREE.RepeatWrapping;
+            bumpTex.wrapT = THREE.RepeatWrapping;
+
+            return { map: colorTex, bumpMap: bumpTex };
+        }
+
+        function drawDetailedSakuraFlower(ctx, cx, cy, radius, rotation, palette, rng) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rotation);
+
+            // Đổ bóng mềm giữa các bông hoa trong cụm
+            ctx.shadowColor = 'rgba(70, 18, 42, 0.28)';
+            ctx.shadowBlur = radius * 0.22;
+
+            for (let i = 0; i < 5; i++) {
+                ctx.save();
+                ctx.rotate((i * Math.PI * 2) / 5 + (rng() - 0.5) * 0.08);
+                const pLen = radius * (0.94 + rng() * 0.1);
+                const pWid = radius * (0.44 + rng() * 0.06);
+
+                const grd = ctx.createRadialGradient(0, -pLen * 0.12, pLen * 0.04, 0, -pLen * 0.45, pLen * 0.95);
+                grd.addColorStop(0.0, palette.center);
+                grd.addColorStop(0.32, palette.mid);
+                grd.addColorStop(0.82, palette.outer);
+                grd.addColorStop(1.0, palette.tip);
+
+                ctx.fillStyle = grd;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(-pWid * 0.95, -pLen * 0.28, -pWid * 1.05, -pLen * 0.78, -pWid * 0.24, -pLen);
+                // Khía đầu cánh đặc trưng của hoa anh đào
+                ctx.quadraticCurveTo(-pWid * 0.06, -pLen * 0.87, 0, -pLen * 0.83);
+                ctx.quadraticCurveTo(pWid * 0.06, -pLen * 0.87, pWid * 0.24, -pLen);
+                ctx.bezierCurveTo(pWid * 1.05, -pLen * 0.78, pWid * 0.95, -pLen * 0.28, 0, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                // Gân cánh mảnh tinh tế
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = 'rgba(225, 110, 155, 0.16)';
+                ctx.lineWidth = Math.max(0.7, radius * 0.018);
+                ctx.beginPath();
+                ctx.moveTo(0, -pLen * 0.08);
+                ctx.quadraticCurveTo(-pWid * 0.16, -pLen * 0.48, -pWid * 0.14, -pLen * 0.78);
+                ctx.moveTo(0, -pLen * 0.08);
+                ctx.quadraticCurveTo(pWid * 0.16, -pLen * 0.48, pWid * 0.14, -pLen * 0.78);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            ctx.shadowBlur = 0;
+
+            // Họng hoa đỏ hồng đậm
+            const coreGrd = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 0.24);
+            coreGrd.addColorStop(0, palette.throat);
+            coreGrd.addColorStop(1, 'rgba(215, 70, 120, 0)');
+            ctx.fillStyle = coreGrd;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Nhị hoa mảnh với bao phấn vàng kem tự nhiên
+            const stamenCount = 12;
+            for (let i = 0; i < stamenCount; i++) {
+                const ang = (i / stamenCount) * Math.PI * 2 + (rng() - 0.5) * 0.2;
+                const len = radius * (0.22 + rng() * 0.14);
+                const sx = Math.cos(ang) * len;
+                const sy = Math.sin(ang) * len;
+
+                ctx.strokeStyle = 'rgba(255, 224, 232, 0.72)';
+                ctx.lineWidth = Math.max(0.7, radius * 0.02);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(sx, sy);
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFE49E';
+                ctx.beginPath();
+                ctx.arc(sx, sy, Math.max(1.1, radius * 0.042), 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function createSakuraClusterTexture(variant) {
+            const size = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const rng = createSeededRandom(variant === 'rich' ? 3311 : 7744);
+
+            const palettes = variant === 'rich'
+                ? [
+                    { throat: '#b82d62', center: '#ec6b9b', mid: '#ffbcd5', outer: '#ffe3ee', tip: '#fff5f9' },
+                    { throat: '#c73a70', center: '#f27ba7', mid: '#ffc7dc', outer: '#ffeaf2', tip: '#ffffff' },
+                    { throat: '#a82a5a', center: '#e35b8d', mid: '#ffadc9', outer: '#ffd8e7', tip: '#fff0f6' }
+                ]
+                : [
+                    { throat: '#d65283', center: '#f79bbc', mid: '#ffdce9', outer: '#fff3f8', tip: '#ffffff' },
+                    { throat: '#cc4878', center: '#f58cb2', mid: '#ffd2e3', outer: '#ffeff5', tip: '#ffffff' }
+                ];
+
+            // Đài hoa & cuống nhỏ tối màu tạo độ sâu cho cụm hoa (corymb)
+            ctx.strokeStyle = 'rgba(110, 44, 62, 0.65)';
+            ctx.lineWidth = 3;
+            const positions = [
+                { x: 128, y: 128, r: 54 },
+                { x: 84, y: 102, r: 44 },
+                { x: 172, y: 106, r: 45 },
+                { x: 96, y: 168, r: 43 },
+                { x: 166, y: 164, r: 42 },
+                { x: 128, y: 72, r: 38 }
+            ];
+            positions.forEach(p => {
+                ctx.beginPath();
+                ctx.moveTo(128, 136);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            });
+
+            // Vẽ 1-2 nụ hồng đậm lấp ló ở mép cụm hoa
+            for (let b = 0; b < 2; b++) {
+                const bx = b === 0 ? 54 : 204;
+                const by = b === 0 ? 142 : 132;
+                ctx.save();
+                ctx.translate(bx, by);
+                ctx.rotate(b === 0 ? -0.7 : 0.8);
+                const budGrad = ctx.createRadialGradient(0, -6, 2, 0, -4, 20);
+                budGrad.addColorStop(0, '#ffd0e2');
+                budGrad.addColorStop(0.55, '#e85d92');
+                budGrad.addColorStop(1, '#a92c5c');
+                ctx.fillStyle = budGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, -8, 10, 16, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#6c2b3a';
+                ctx.beginPath();
+                ctx.ellipse(0, 6, 6, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Vẽ các bông hoa chồng lớp từ sau ra trước
+            const drawOrder = [5, 1, 2, 3, 4, 0];
+            drawOrder.forEach(idx => {
+                const p = positions[idx];
+                const pal = palettes[Math.floor(rng() * palettes.length)];
+                drawDetailedSakuraFlower(ctx, p.x, p.y, p.r, rng() * Math.PI * 2, pal, rng);
+            });
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function createSingleBlossomTexture() {
+            const size = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const rng = createSeededRandom(5512);
+
+            drawDetailedSakuraFlower(
+                ctx,
+                128,
+                128,
+                104,
+                0.2,
+                { throat: '#c7356a', center: '#f486ae', mid: '#ffd1e3', outer: '#fff1f7', tip: '#ffffff' },
+                rng
+            );
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createBudSprigTexture() {
+            const size = 192;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const rng = createSeededRandom(8899);
+
+            // Cuống nâu tía mảnh
+            ctx.strokeStyle = 'rgba(108, 42, 56, 0.85)';
+            ctx.lineWidth = 3.2;
+            const buds = [
+                { x: 64, y: 82, a: -0.55, s: 1.0 },
+                { x: 100, y: 60, a: 0.08, s: 1.12 },
+                { x: 132, y: 88, a: 0.62, s: 0.94 }
+            ];
+            buds.forEach(b => {
+                ctx.beginPath();
+                ctx.moveTo(96, 142);
+                ctx.quadraticCurveTo(96, 108, b.x, b.y + 10);
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(b.x, b.y);
+                ctx.rotate(b.a);
+                ctx.scale(b.s, b.s);
+
+                const g = ctx.createRadialGradient(-3, -10, 2, 0, -4, 26);
+                g.addColorStop(0, '#ffe1ec');
+                g.addColorStop(0.45, '#f071a1');
+                g.addColorStop(1, '#ab2e5e');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(0, 12);
+                ctx.bezierCurveTo(-18, 2, -16, -24, 0, -32);
+                ctx.bezierCurveTo(16, -24, 18, 2, 0, 12);
+                ctx.fill();
+
+                // Đài nụ nâu đỏ
+                ctx.fillStyle = '#6f293c';
+                ctx.beginPath();
+                ctx.moveTo(-8, 12);
+                ctx.quadraticCurveTo(0, 2, 8, 12);
+                ctx.quadraticCurveTo(0, 20, -8, 12);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 1 bông nửa nở kèm bên cạnh
+            drawDetailedSakuraFlower(
+                ctx,
+                96,
+                114,
+                34,
+                rng() * Math.PI,
+                { throat: '#c03468', center: '#f278a5', mid: '#ffc6dc', outer: '#ffebf3', tip: '#ffffff' },
+                rng
+            );
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createSoftGlowTexture(innerColor, midColor) {
+            const size = 128;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+            g.addColorStop(0, innerColor);
+            g.addColorStop(0.35, midColor);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, size, size);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createGroundTextures() {
+            const size = 512;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const rng = createSeededRandom(4422);
+
+            const g = ctx.createRadialGradient(256, 256, 12, 256, 256, 256);
+            g.addColorStop(0.0, '#2a2229');
+            g.addColorStop(0.35, '#1d1924');
+            g.addColorStop(0.7, '#11101d');
+            g.addColorStop(1.0, '#070814');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, size, size);
+
+            // Rêu đêm & kết cấu đất mịn
+            for (let i = 0; i < 600; i++) {
+                const a = rng() * Math.PI * 2;
+                const d = Math.sqrt(rng()) * 235;
+                const x = 256 + Math.cos(a) * d;
+                const y = 256 + Math.sin(a) * d;
+                const r = 3 + rng() * 14;
+                ctx.fillStyle = rng() > 0.45
+                    ? `rgba(42, 50, 44, ${0.08 + rng() * 0.1})`
+                    : `rgba(55, 36, 48, ${0.08 + rng() * 0.1})`;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Vệt cánh hoa anh đào rơi mịn phủ trên cỏ đất
+            for (let i = 0; i < 950; i++) {
+                const a = rng() * Math.PI * 2;
+                const d = 16 + Math.pow(rng(), 0.72) * 215;
+                const x = 256 + Math.cos(a) * d;
+                const y = 256 + Math.sin(a) * d;
+                const fade = Math.max(0, 1 - d / 238);
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rng() * Math.PI * 2);
+                ctx.fillStyle = `rgba(255, ${188 + Math.floor(rng() * 48)}, ${214 + Math.floor(rng() * 34)}, ${(0.12 + rng() * 0.36) * fade})`;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 1.5 + rng() * 2.4, 0.9 + rng() * 1.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            const alphaCanvas = document.createElement('canvas');
+            alphaCanvas.width = 256;
+            alphaCanvas.height = 256;
+            const actx = alphaCanvas.getContext('2d');
+            const ag = actx.createRadialGradient(128, 128, 22, 128, 128, 126);
+            ag.addColorStop(0.0, '#ffffff');
+            ag.addColorStop(0.55, '#dcdcdc');
+            ag.addColorStop(0.82, '#4a4a4a');
+            ag.addColorStop(1.0, '#000000');
+            actx.fillStyle = ag;
+            actx.fillRect(0, 0, 256, 256);
+
+            return {
+                map: new THREE.CanvasTexture(canvas),
+                alphaMap: new THREE.CanvasTexture(alphaCanvas)
+            };
+        }
+
+        // ==========================================
+        // 4. HÌNH HỌC THÂN, RỄ, CÀNH ANH ĐÀO 3D THUÔN MỀM
+        // ==========================================
+        function createTaperedTubeGeometry(curve, tubularSegments, radiusStart, radiusEnd, radialSegments, rootFlare = 0) {
+            const frames = curve.computeFrenetFrames(tubularSegments, false);
+            const positions = [];
+            const normals = [];
+            const uvs = [];
+            const indices = [];
+
+            const P = new THREE.Vector3();
+            const N = new THREE.Vector3();
+            const B = new THREE.Vector3();
+            const vertex = new THREE.Vector3();
+            const normal = new THREE.Vector3();
+
+            const curveLen = curve.getLength();
+            const vRepeat = Math.max(0.6, curveLen / 9.5);
+
+            for (let i = 0; i <= tubularSegments; i++) {
+                const u = i / tubularSegments;
+                curve.getPointAt(u, P);
+                N.copy(frames.normals[i]);
+                B.copy(frames.binormals[i]);
+
+                // Thuôn tự nhiên từ gốc đến ngọn + bạnh rễ ở chân thân
+                let r = radiusStart + (radiusEnd - radiusStart) * Math.pow(u, 0.88);
+                if (rootFlare > 0 && u < 0.35) {
+                    const f = 1 - u / 0.35;
+                    r += rootFlare * f * f * f;
+                }
+
+                for (let j = 0; j <= radialSegments; j++) {
+                    const v = (j / radialSegments) * Math.PI * 2;
+                    const sin = Math.sin(v);
+                    const cos = -Math.cos(v);
+
+                    // Gờ rễ uốn lượn tự nhiên ở chân thân cây
+                    let gnarl = 1.0;
+                    if (rootFlare > 0 && u < 0.38) {
+                        const f = 1 - u / 0.38;
+                        gnarl += Math.sin(v * 5 + u * 6) * 0.14 * f * f;
+                    } else {
+                        gnarl += Math.sin(v * 3 + u * 10) * 0.03;
+                    }
+
+                    normal.x = cos * N.x + sin * B.x;
+                    normal.y = cos * N.y + sin * B.y;
+                    normal.z = cos * N.z + sin * B.z;
+                    normal.normalize();
+
+                    vertex.copy(P).addScaledVector(normal, r * gnarl);
+                    positions.push(vertex.x, vertex.y, vertex.z);
+                    normals.push(normal.x, normal.y, normal.z);
+                    uvs.push(j / radialSegments, u * vRepeat);
+                }
+            }
+
+            const stride = radialSegments + 1;
+            for (let i = 0; i < tubularSegments; i++) {
+                for (let j = 0; j < radialSegments; j++) {
+                    const a = stride * i + j;
+                    const b = stride * (i + 1) + j;
+                    const c = stride * (i + 1) + (j + 1);
+                    const d = stride * i + (j + 1);
+                    indices.push(a, b, d);
+                    indices.push(b, c, d);
+                }
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(indices);
+            return geo;
+        }
+
+        function mergeGeometries(geos) {
+            let totalVerts = 0;
+            let totalIndices = 0;
+            geos.forEach(g => {
+                totalVerts += g.attributes.position.count;
+                totalIndices += g.index.count;
+            });
+
+            const positions = new Float32Array(totalVerts * 3);
+            const normals = new Float32Array(totalVerts * 3);
+            const uvs = new Float32Array(totalVerts * 2);
+            const indices = new Uint32Array(totalIndices);
+
+            let vOffset = 0;
+            let iOffset = 0;
+            geos.forEach(g => {
+                const pos = g.attributes.position.array;
+                const norm = g.attributes.normal.array;
+                const uv = g.attributes.uv.array;
+                const idx = g.index.array;
+                const count = g.attributes.position.count;
+
+                positions.set(pos, vOffset * 3);
+                normals.set(norm, vOffset * 3);
+                uvs.set(uv, vOffset * 2);
+
+                for (let k = 0; k < idx.length; k++) {
+                    indices[iOffset + k] = idx[k] + vOffset;
+                }
+
+                vOffset += count;
+                iOffset += idx.length;
+                g.dispose();
+            });
+
+            const merged = new THREE.BufferGeometry();
+            merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+            merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+            merged.setIndex(new THREE.BufferAttribute(indices, 1));
+            return merged;
+        }
+
+        // Xây dựng bộ khung cây hoa anh đào dáng Nhật (Somei Yoshino)
+        const blossomAnchors = [];
+        const canopyBounds = { minY: 999, maxY: -999, centerY: 8 };
+
+        function buildSakuraSkeleton() {
+            const branchGeos = [];
+            const gY = CONFIG.groundY;
+
+            // 1. Thân chính uốn cong mềm tự nhiên (dáng hơi nghiêng nghệ thuật)
+            const trunkPts = [
+                new THREE.Vector3(-0.6, gY - 1.2, 0.2),
+                new THREE.Vector3(0.4, gY + 6.5, 0.5),
+                new THREE.Vector3(2.2, gY + 13.5, -0.4),
+                new THREE.Vector3(1.1, gY + 20.5, -0.7),
+                new THREE.Vector3(-0.2, gY + 25.5, 0.2)
+            ];
+            const trunkCurve = new THREE.CatmullRomCurve3(trunkPts);
+            branchGeos.push(createTaperedTubeGeometry(trunkCurve, 26, 3.25, 1.85, 12, 1.55));
+
+            // 2. Rễ nổi bám mặt đất rêu
+            const rootCount = 6;
+            for (let i = 0; i < rootCount; i++) {
+                const ang = (i / rootCount) * Math.PI * 2 + randRange(-0.25, 0.25);
+                const reach = randRange(6.2, 9.8);
+                const rootCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(-0.4 + Math.cos(ang) * 1.4, gY + 3.2, 0.2 + Math.sin(ang) * 1.4),
+                    new THREE.Vector3(Math.cos(ang) * reach * 0.48, gY + 0.65, Math.sin(ang) * reach * 0.48),
+                    new THREE.Vector3(Math.cos(ang + 0.16) * reach, gY - 1.25, Math.sin(ang + 0.16) * reach)
+                ]);
+                branchGeos.push(createTaperedTubeGeometry(rootCurve, 10, 1.25, 0.22, 7));
+            }
+
+            // Hàm đệ quy mọc nhánh con mềm uốn lượn & ghi nhận vị trí cụm hoa
+            function growSubBranch(startPt, dir, length, rStart, depth, spreadBias) {
+                const up = new THREE.Vector3(0, 1, 0);
+                const side = new THREE.Vector3().crossVectors(dir, up);
+                if (side.lengthSq() < 0.001) side.set(1, 0, 0);
+                side.normalize();
+
+                // Tạo đường cong tự nhiên: vươn ra ngoài, đoạn cuối hơi rủ mềm kiểu anh đào
+                const p1 = startPt.clone()
+                    .addScaledVector(dir, length * 0.38)
+                    .addScaledVector(side, randRange(-1.4, 1.4) * (length / 12))
+                    .add(new THREE.Vector3(0, length * randRange(0.06, 0.16), 0));
+
+                const p2 = startPt.clone()
+                    .addScaledVector(dir, length * 0.74)
+                    .addScaledVector(side, randRange(-1.6, 1.6) * (length / 12))
+                    .add(new THREE.Vector3(0, length * randRange(-0.02, 0.11), 0));
+
+                const endPt = startPt.clone()
+                    .addScaledVector(dir, length)
+                    .add(new THREE.Vector3(randRange(-1.2, 1.2), length * randRange(-0.14, 0.06), randRange(-1.2, 1.2)));
+
+                const rEnd = Math.max(0.11, rStart * (depth > 1 ? 0.54 : 0.42));
+                const curve = new THREE.CatmullRomCurve3([startPt, p1, p2, endPt]);
+                const segs = depth >= 2 ? 12 : 7;
+                const radSegs = depth >= 2 ? 7 : 5;
+                branchGeos.push(createTaperedTubeGeometry(curve, segs, rStart, rEnd, radSegs));
+
+                // Gắn cụm hoa ở các cành nhỏ và ôm kín đầu nhánh (tạo tầng tán mây tự nhiên)
+                if (depth <= 1) {
+                    const anchorPositions = depth === 0 ? [0.42, 0.76, 1.0] : [0.62, 1.0];
+                    const tipDir = endPt.clone().sub(p2).normalize();
+                    anchorPositions.forEach(t => {
+                        const pt = curve.getPoint(t);
+                        if (depth === 0 && t === 1.0) {
+                            // Đẩy nhẹ cụm hoa đầu ngọn ra ngoài để ôm trọn đầu cành
+                            pt.addScaledVector(tipDir, 1.2);
+                        }
+                        const puffRadius = depth === 0 ? randRange(4.1, 6.2) : randRange(4.5, 6.6);
+                        blossomAnchors.push({
+                            pos: pt,
+                            radius: puffRadius,
+                            weight: depth === 0 ? 1.25 : 0.72
+                        });
+                        canopyBounds.minY = Math.min(canopyBounds.minY, pt.y);
+                        canopyBounds.maxY = Math.max(canopyBounds.maxY, pt.y);
+                    });
+                }
+
+                if (depth === 0) return;
+
+                const childCount = depth === 2 ? 3 : (rand() > 0.35 ? 3 : 2);
+                const baseYaw = Math.atan2(dir.z, dir.x);
+                for (let k = 0; k < childCount; k++) {
+                    const attachT = k === 0 ? randRange(0.48, 0.68) : randRange(0.76, 0.98);
+                    const origin = curve.getPoint(attachT);
+                    const fanAngle = ((k - (childCount - 1) * 0.5) * randRange(0.65, 0.92)) + randRange(-0.22, 0.22);
+                    const yaw = baseYaw + fanAngle;
+
+                    const horiz = Math.cos(randRange(0.15, 0.58) * spreadBias);
+                    const pitchY = randRange(depth === 2 ? 0.18 : -0.06, depth === 2 ? 0.66 : 0.52);
+
+                    const childDir = new THREE.Vector3(
+                        Math.cos(yaw) * horiz,
+                        pitchY,
+                        Math.sin(yaw) * horiz
+                    ).normalize();
+
+                    const childLen = length * randRange(0.6, 0.75);
+                    const childR = rStart * (1 - attachT * 0.44) * 0.62;
+                    growSubBranch(origin, childDir, childLen, Math.max(0.14, childR), depth - 1, spreadBias);
+                }
+            }
+
+            // 3. Các cành cấp 1 vươn rộng bất đối xứng tạo tán vòm tròn tự nhiên của hoa anh đào Nhật
+            const primaryBoughs = [
+                // Cành thấp bên trái vươn dài duyên dáng
+                { t: 0.65, yaw: Math.PI * 0.98, pitch: 0.28, len: 17.8, r: 1.38, spread: 1.14 },
+                // Cành thấp bên phải hơi vươn về phía trước
+                { t: 0.72, yaw: -Math.PI * 0.14, pitch: 0.32, len: 17.4, r: 1.40, spread: 1.10 },
+                // Cành trước-trái
+                { t: 0.79, yaw: Math.PI * 0.48, pitch: 0.46, len: 15.6, r: 1.28, spread: 0.98 },
+                // Cành sau-phải
+                { t: 0.83, yaw: -Math.PI * 0.62, pitch: 0.48, len: 16.0, r: 1.30, spread: 0.98 },
+                // Cành sau-trái
+                { t: 0.89, yaw: Math.PI * 1.36, pitch: 0.58, len: 15.0, r: 1.22, spread: 0.92 },
+                // Cành cao nâng vòm tán bên phải
+                { t: 0.94, yaw: Math.PI * 0.16, pitch: 0.74, len: 14.8, r: 1.20, spread: 0.84 },
+                // Cành vòm đỉnh trái-giữa tạo chóp tán mềm tròn tự nhiên
+                { t: 0.97, yaw: Math.PI * 0.82, pitch: 0.96, len: 14.5, r: 1.15, spread: 0.78 },
+                // Đỉnh ngọn vòm tròn mềm mại
+                { t: 1.0, yaw: -Math.PI * 0.55, pitch: 1.15, len: 14.2, r: 1.12, spread: 0.74 }
+            ];
+
+            primaryBoughs.forEach(b => {
+                const startPt = trunkCurve.getPoint(b.t);
+                const dir = new THREE.Vector3(
+                    Math.cos(b.yaw) * Math.cos(b.pitch),
+                    Math.sin(b.pitch),
+                    Math.sin(b.yaw) * Math.cos(b.pitch)
+                ).normalize();
+                growSubBranch(startPt, dir, b.len, b.r, 2, b.spread);
+            });
+
+            canopyBounds.centerY = (canopyBounds.minY + canopyBounds.maxY) * 0.5;
+            return mergeGeometries(branchGeos);
+        }
+
+        // Chọn điểm hoa tự nhiên trên các đám mây tán (dày hơn ở vòm trên, thoáng thấy cành ở dưới)
+        function sampleBlossomPoint(layerBias) {
+            const totalW = blossomAnchors.reduce((s, a) => s + a.weight, 0);
+            let pick = rand() * totalW;
+            let anchor = blossomAnchors[0];
+            for (let i = 0; i < blossomAnchors.length; i++) {
+                pick -= blossomAnchors[i].weight;
+                if (pick <= 0) {
+                    anchor = blossomAnchors[i];
+                    break;
+                }
+            }
+
+            const offset = randomInSphere(anchor.radius, rand);
+            // Tán anh đào thường dẹt nhẹ ngang như đám mây hoa
+            offset.y *= 0.68;
+
+            if (layerBias === 'inner') {
+                offset.multiplyScalar(0.74);
+                offset.y -= 0.4;
+            } else if (layerBias === 'outer') {
+                offset.multiplyScalar(1.06);
+                offset.y += 0.5;
+            } else if (layerBias === 'bud') {
+                offset.multiplyScalar(0.95);
+            }
+
+            return {
+                pos: anchor.pos.clone().add(offset),
+                anchorPos: anchor.pos,
+                localDir: offset.clone().normalize()
+            };
+        }
+
+        // Tạo tọa độ trái tim 3D sắc nét, rãnh đỉnh rõ ràng và thoáng giữa để chữ I LOVE YOU nổi bật
+        function sampleHeartPoint() {
+            const t = Math.random() * Math.PI * 2;
+            const shell = 0.66 + 0.34 * Math.pow(Math.random(), 0.48);
+            const s = CONFIG.heartSize * shell;
+            const x = s * Math.pow(Math.sin(t), 3);
+            const y = s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16 + 5.5;
+            const zThickness = (1.1 - shell * 0.72) * 11;
+            const z = (Math.random() - 0.5) * zThickness;
+            return new THREE.Vector3(x, y, z);
+        }
+
+        // ==========================================
+        // 5. SHADER CỤM HOA ANH ĐÀO (XOAY TỰ NHIÊN + ÁNH SÁNG KHỐI + ĐUNG ĐƯA GIÓ)
+        // ==========================================
+        const BLOSSOM_VERTEX_SHADER = `
+            attribute vec3 aColor;
+            attribute float aSize;
+            attribute float aAngle;
+            attribute float aPhase;
+
+            uniform float uTime;
+            uniform float uPixelRatio;
+            uniform float uTreeBlend;
+            uniform float uGroundY;
+            uniform float uSizeScale;
+
+            varying vec3 vColor;
+            varying float vAngle;
+
+            void main() {
+                vColor = aColor;
+                vec3 pos = position;
+
+                // Gió đêm nhẹ làm cành hoa anh đào khẽ đung đưa
+                float heightFactor = clamp((pos.y - uGroundY) / 54.0, 0.0, 1.0);
+                float sway = uTreeBlend * heightFactor * heightFactor;
+                float gust = sin(uTime * 1.05 + pos.x * 0.09 + pos.z * 0.07 + aPhase);
+                float flutter = cos(uTime * 2.1 + aPhase * 2.3) * 0.25;
+
+                pos.x += (gust * 0.55 + flutter * 0.22) * sway;
+                pos.y += sin(uTime * 1.35 + pos.x * 0.11 + aPhase) * 0.22 * sway;
+                pos.z += cos(uTime * 0.92 + pos.z * 0.09 + aPhase) * 0.35 * sway;
+
+                vAngle = aAngle + gust * 0.14 * sway;
+
+                vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                gl_Position = projectionMatrix * mvPosition;
+
+                float distScale = 270.0 / max(18.0, -mvPosition.z);
+                gl_PointSize = clamp(aSize * uSizeScale * uPixelRatio * distScale, 2.0, 140.0);
+            }
+        `;
+
+        const BLOSSOM_FRAGMENT_SHADER = `
+            uniform sampler2D uMap;
+            uniform float uOpacity;
+
+            varying vec3 vColor;
+            varying float vAngle;
+
+            void main() {
+                vec2 uv = gl_PointCoord - 0.5;
+                float c = cos(vAngle);
+                float s = sin(vAngle);
+                vec2 rotUV = vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c) + 0.5;
+
+                if (rotUV.x < 0.0 || rotUV.x > 1.0 || rotUV.y < 0.0 || rotUV.y > 1.0) discard;
+
+                vec4 tex = texture2D(uMap, rotUV);
+                if (tex.a < 0.08) discard;
+
+                gl_FragColor = vec4(tex.rgb * vColor, tex.a * uOpacity);
+            }
+        `;
+
+        // ==========================================
+        // 6. KHỞI TẠO CẢNH 3D YOZAKURA (ANH ĐÀO DƯỚI TRĂNG ĐÊM)
+        // ==========================================
+        let scene, camera, renderer;
+        let treeRootGroup, trunkMesh, groundMesh, carpetPoints;
+        let blossomGroups = [];
+        let sparkleGroup;
+        let fallingPetalMesh, fallingPetalData = [];
+        let photoMeshes = [];
+        let titleMesh, loveTextMesh, moonGroup;
+
+        let state = 'TREE';
+        let selectedIndex = 0;
+        let handX = 0.5;
+        let heartRotation = 0;
+        let treeBlend = 1.0;
+
+        // Xoay thủ công bằng chuột / cảm ứng
+        let isDragging = false;
+        let lastPointerX = 0;
+        let manualRotY = 0;
+        let targetManualRotY = 0;
+        let systemStarted = false;
+
+        const keyLightDir = new THREE.Vector3(-0.38, 0.82, 0.44).normalize();
+
+        function createSkyAndMoon() {
+            // Vòm trời đêm ánh chàm tím dịu
+            const skyGeo = new THREE.SphereGeometry(260, 32, 24);
+            const skyMat = new THREE.ShaderMaterial({
+                side: THREE.BackSide,
+                depthWrite: false,
+                uniforms: {
+                    uTopColor: { value: new THREE.Color('#050816') },
+                    uMidColor: { value: new THREE.Color('#10152e') },
+                    uHorizonColor: { value: new THREE.Color('#231830') }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPos;
+                    void main() {
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        vWorldPos = wp.xyz;
+                        gl_Position = projectionMatrix * viewMatrix * wp;
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 uTopColor;
+                    uniform vec3 uMidColor;
+                    uniform vec3 uHorizonColor;
+                    varying vec3 vWorldPos;
+                    void main() {
+                        float h = normalize(vWorldPos).y;
+                        vec3 col = mix(uHorizonColor, uMidColor, smoothstep(-0.18, 0.25, h));
+                        col = mix(col, uTopColor, smoothstep(0.22, 0.78, h));
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+            scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+            // Bầu trời sao đêm lấp lánh nhẹ
+            const starCount = 850;
+            const starPos = new Float32Array(starCount * 3);
+            const starCol = new Float32Array(starCount * 3);
+            const starRng = createSeededRandom(12345);
+            for (let i = 0; i < starCount; i++) {
+                const theta = starRng() * Math.PI * 2;
+                const phi = Math.acos(starRng() * 0.92 + 0.02); // chủ yếu nửa trên
+                const r = 175 + starRng() * 55;
+                starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                starPos[i * 3 + 1] = r * Math.cos(phi) - 10;
+                starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+                const tint = starRng();
+                const bright = 0.5 + starRng() * 0.5;
+                starCol[i * 3] = bright * (tint > 0.7 ? 1.0 : 0.88);
+                starCol[i * 3 + 1] = bright * (tint > 0.7 ? 0.9 : 0.92);
+                starCol[i * 3 + 2] = bright;
+            }
+            const starGeo = new THREE.BufferGeometry();
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+            const starMat = new THREE.PointsMaterial({
+                size: 1.35,
+                map: createSoftGlowTexture('rgba(255,255,255,1)', 'rgba(220,232,255,0.45)'),
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            scene.add(new THREE.Points(starGeo, starMat));
+
+            // Vầng trăng tròn dịu dàng chiếu sáng tán hoa anh đào từ phía sau
+            moonGroup = new THREE.Group();
+            moonGroup.position.set(-34, 34, -85);
+
+            const moonDiscMat = new THREE.SpriteMaterial({
+                map: createSoftGlowTexture('rgba(255,250,242,1)', 'rgba(255,232,238,0.85)'),
+                transparent: true,
+                opacity: 0.96,
+                depthWrite: false
+            });
+            const moonDisc = new THREE.Sprite(moonDiscMat);
+            moonDisc.scale.set(22, 22, 1);
+            moonGroup.add(moonDisc);
+
+            const moonHaloMat = new THREE.SpriteMaterial({
+                map: createSoftGlowTexture('rgba(255,212,230,0.42)', 'rgba(180,150,220,0.12)'),
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const moonHalo = new THREE.Sprite(moonHaloMat);
+            moonHalo.scale.set(78, 78, 1);
+            moonGroup.add(moonHalo);
+
+            scene.add(moonGroup);
+        }
+
+        function createGroundMound() {
+            const groundTex = createGroundTextures();
+            const geo = new THREE.CircleGeometry(46, 56, 0, Math.PI * 2);
+            geo.rotateX(-Math.PI / 2);
+
+            // Tạo mô đất thoai thoải tự nhiên quanh gốc cây
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const z = pos.getZ(i);
+                const dist = Math.hypot(x, z);
+                const mound = Math.exp(-(dist * dist) / 220) * 2.1;
+                const ripple = Math.sin(x * 0.22) * Math.cos(z * 0.22) * 0.25 * Math.max(0, 1 - dist / 35);
+                pos.setY(i, mound + ripple);
+            }
+            geo.computeVertexNormals();
+
+            const mat = new THREE.MeshStandardMaterial({
+                map: groundTex.map,
+                alphaMap: groundTex.alphaMap,
+                transparent: true,
+                roughness: 0.95,
+                metalness: 0.02,
+                depthWrite: false
+            });
+            groundMesh = new THREE.Mesh(geo, mat);
+            groundMesh.position.y = CONFIG.groundY - 1.3;
+            groundMesh.renderOrder = 0;
+            treeRootGroup.add(groundMesh);
+
+            // Thảm cánh hoa anh đào rơi lấp lánh quanh gốc
+            const cPos = new Float32Array(CONFIG.fallenCarpetCount * 3);
+            const cCol = new Float32Array(CONFIG.fallenCarpetCount * 3);
+            const cRng = createSeededRandom(6789);
+            for (let i = 0; i < CONFIG.fallenCarpetCount; i++) {
+                const a = cRng() * Math.PI * 2;
+                const r = 3.2 + Math.pow(cRng(), 0.72) * 32;
+                const x = Math.cos(a) * r;
+                const z = Math.sin(a) * r;
+                const moundY = Math.exp(-(r * r) / 220) * 2.1;
+                cPos[i * 3] = x;
+                cPos[i * 3 + 1] = CONFIG.groundY - 1.05 + moundY + cRng() * 0.22;
+                cPos[i * 3 + 2] = z;
+
+                const shade = (0.55 + 0.45 * Math.max(0, 1 - r / 36)) * (0.82 + cRng() * 0.18);
+                cCol[i * 3] = 1.0 * shade;
+                cCol[i * 3 + 1] = (0.76 + cRng() * 0.16) * shade;
+                cCol[i * 3 + 2] = (0.86 + cRng() * 0.12) * shade;
+            }
+            const cGeo = new THREE.BufferGeometry();
+            cGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3));
+            cGeo.setAttribute('color', new THREE.BufferAttribute(cCol, 3));
+            const cMat = new THREE.PointsMaterial({
+                size: 1.05,
+                map: createSoftGlowTexture('rgba(255,225,238,0.95)', 'rgba(255,180,210,0.4)'),
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.78,
+                depthWrite: false
+            });
+            carpetPoints = new THREE.Points(cGeo, cMat);
+            carpetPoints.renderOrder = 1;
+            treeRootGroup.add(carpetPoints);
+        }
+
+        function createBlossomLayer(options) {
+            const { count, texture, layerBias, sizeMin, sizeMax, order, baseTint } = options;
+            const pTree = new Float32Array(count * 3);
+            const pExplode = new Float32Array(count * 3);
+            const pHeart = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            const sizes = new Float32Array(count);
+            const angles = new Float32Array(count);
+            const phases = new Float32Array(count);
+
+            const tmpColor = new THREE.Color();
+
+            for (let i = 0; i < count; i++) {
+                const sample = sampleBlossomPoint(layerBias);
+                const p = sample.pos;
+                pTree[i * 3] = p.x;
+                pTree[i * 3 + 1] = p.y;
+                pTree[i * 3 + 2] = p.z;
+
+                const e = randomInSphere(CONFIG.explodeRadius, Math.random);
+                pExplode[i * 3] = e.x;
+                pExplode[i * 3 + 1] = e.y;
+                pExplode[i * 3 + 2] = e.z;
+
+                const h = sampleHeartPoint();
+                pHeart[i * 3] = h.x;
+                pHeart[i * 3 + 1] = h.y;
+                pHeart[i * 3 + 2] = h.z;
+
+                // Tính ánh sáng 3D thực trên tán hoa (bóng bên trong, sáng ánh trăng phía trên-ngoài)
+                const hNorm = THREE.MathUtils.clamp(
+                    (p.y - canopyBounds.minY) / Math.max(1, canopyBounds.maxY - canopyBounds.minY),
+                    0,
+                    1
+                );
+                const sunDot = sample.localDir.dot(keyLightDir) * 0.5 + 0.5;
+                const radialOut = THREE.MathUtils.clamp(Math.hypot(p.x, p.z) / 30, 0, 1);
+
+                let light = 0.42 + hNorm * 0.32 + sunDot * 0.24 + radialOut * 0.1;
+                if (layerBias === 'inner') light *= 0.72;
+                if (layerBias === 'outer') light = Math.min(1.16, light * 1.12);
+                if (layerBias === 'bud') light *= 0.88;
+                light = THREE.MathUtils.clamp(light, 0.34, 1.16);
+
+                // Phối sắc hồng phớt sáng (ngoài) tới hồng tím trầm (trong tán)
+                tmpColor.copy(baseTint);
+                const warmShift = (rand() - 0.5) * 0.05;
+                tmpColor.r = THREE.MathUtils.clamp(tmpColor.r * light + warmShift, 0, 1);
+                tmpColor.g = THREE.MathUtils.clamp(tmpColor.g * (light * 0.94 + 0.03), 0, 1);
+                tmpColor.b = THREE.MathUtils.clamp(tmpColor.b * (light * 0.97 + 0.04), 0, 1);
+
+                colors[i * 3] = tmpColor.r;
+                colors[i * 3 + 1] = tmpColor.g;
+                colors[i * 3 + 2] = tmpColor.b;
+
+                sizes[i] = randRange(sizeMin, sizeMax);
+                angles[i] = rand() * Math.PI * 2;
+                phases[i] = rand() * Math.PI * 2;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pTree), 3));
+            geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+            geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+            geo.setAttribute('aAngle', new THREE.BufferAttribute(angles, 1));
+            geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+            geo.userData = { tree: pTree, explode: pExplode, heart: pHeart };
+
+            const mat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uMap: { value: texture },
+                    uTime: { value: 0 },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+                    uTreeBlend: { value: 1.0 },
+                    uGroundY: { value: CONFIG.groundY },
+                    uSizeScale: { value: 1.0 },
+                    uOpacity: { value: 1.0 }
+                },
+                vertexShader: BLOSSOM_VERTEX_SHADER,
+                fragmentShader: BLOSSOM_FRAGMENT_SHADER,
+                transparent: true,
+                depthWrite: false
+            });
+
+            const points = new THREE.Points(geo, mat);
+            points.renderOrder = order;
+            points.frustumCulled = false;
+            scene.add(points);
+            return points;
+        }
+
+        function createSparkleMotes() {
+            const count = CONFIG.sparkleCount;
+            const pTree = new Float32Array(count * 3);
+            const pExplode = new Float32Array(count * 3);
+            const pHeart = new Float32Array(count * 3);
+
+            for (let i = 0; i < count; i++) {
+                const a = rand() * Math.PI * 2;
+                const r = 10 + rand() * 38;
+                pTree[i * 3] = Math.cos(a) * r;
+                pTree[i * 3 + 1] = CONFIG.groundY + 2 + rand() * 44;
+                pTree[i * 3 + 2] = Math.sin(a) * r;
+
+                const e = randomInSphere(CONFIG.explodeRadius * 1.1, Math.random);
+                pExplode[i * 3] = e.x;
+                pExplode[i * 3 + 1] = e.y;
+                pExplode[i * 3 + 2] = e.z;
+
+                const h = sampleHeartPoint().multiplyScalar(1.06);
+                pHeart[i * 3] = h.x;
+                pHeart[i * 3 + 1] = h.y;
+                pHeart[i * 3 + 2] = h.z;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pTree), 3));
+            geo.userData = { tree: pTree, explode: pExplode, heart: pHeart };
+
+            const mat = new THREE.PointsMaterial({
+                size: 1.5,
+                map: createSoftGlowTexture('rgba(255,244,220,1)', 'rgba(255,180,210,0.42)'),
+                transparent: true,
+                opacity: 0.55,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            sparkleGroup = new THREE.Points(geo, mat);
+            sparkleGroup.renderOrder = 6;
+            sparkleGroup.frustumCulled = false;
+            scene.add(sparkleGroup);
+        }
+
+        // Cánh hoa 3D uốn cong rơi xoay tự do theo gió
+        function create3DFallingPetals() {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, -0.45);
+            shape.bezierCurveTo(-0.42, -0.15, -0.45, 0.36, -0.1, 0.52);
+            shape.lineTo(0, 0.39); // khía cánh hoa anh đào
+            shape.lineTo(0.1, 0.52);
+            shape.bezierCurveTo(0.45, 0.36, 0.42, -0.15, 0, -0.45);
+
+            const petalGeo = new THREE.ShapeGeometry(shape, 5);
+            // Uốn cong nhẹ cánh hoa tạo chiều sâu 3D khi xoay
+            const pAttr = petalGeo.attributes.position;
+            for (let i = 0; i < pAttr.count; i++) {
+                const x = pAttr.getX(i);
+                const y = pAttr.getY(i);
+                const cup = (x * x * 0.45 + y * y * 0.22);
+                pAttr.setZ(i, cup);
+            }
+            petalGeo.computeVertexNormals();
+
+            const petalMat = new THREE.MeshStandardMaterial({
+                color: 0xffd0e3,
+                emissive: 0x45162a,
+                emissiveIntensity: 0.45,
+                roughness: 0.55,
+                metalness: 0.0,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.92
+            });
+
+            fallingPetalMesh = new THREE.InstancedMesh(petalGeo, petalMat, CONFIG.fallingCount);
+            fallingPetalMesh.renderOrder = 7;
+            fallingPetalMesh.frustumCulled = false;
+
+            const dummy = new THREE.Object3D();
+            const color = new THREE.Color();
+
+            for (let i = 0; i < CONFIG.fallingCount; i++) {
+                const anchor = blossomAnchors[Math.floor(Math.random() * blossomAnchors.length)];
+                const x = anchor.pos.x + (Math.random() - 0.5) * 28;
+                const y = CONFIG.groundY + Math.random() * 58;
+                const z = anchor.pos.z + (Math.random() - 0.5) * 28;
+
+                fallingPetalData.push({
+                    x, y, z,
+                    rx: Math.random() * Math.PI * 2,
+                    ry: Math.random() * Math.PI * 2,
+                    rz: Math.random() * Math.PI * 2,
+                    vrx: (Math.random() - 0.5) * 0.055,
+                    vry: (Math.random() - 0.5) * 0.06,
+                    vrz: (Math.random() - 0.5) * 0.045,
+                    fallSpeed: 0.048 + Math.random() * 0.055,
+                    driftPhase: Math.random() * Math.PI * 2,
+                    driftAmp: 0.03 + Math.random() * 0.05,
+                    scale: 0.65 + Math.random() * 0.65
+                });
+
+                const tone = Math.random();
+                color.setHSL(0.94 + tone * 0.03, 0.72 - tone * 0.25, 0.82 + tone * 0.14);
+                fallingPetalMesh.setColorAt(i, color);
+
+                dummy.position.set(x, y, z);
+                dummy.scale.setScalar(fallingPetalData[i].scale);
+                dummy.updateMatrix();
+                fallingPetalMesh.setMatrixAt(i, dummy.matrix);
+            }
+            fallingPetalMesh.instanceColor.needsUpdate = true;
+            fallingPetalMesh.instanceMatrix.needsUpdate = true;
+            scene.add(fallingPetalMesh);
+        }
+
+        const petalDummy = new THREE.Object3D();
+        function update3DFallingPetals(time) {
+            for (let i = 0; i < fallingPetalData.length; i++) {
+                const d = fallingPetalData[i];
+                d.x += Math.sin(time * 0.9 + d.driftPhase) * d.driftAmp + 0.025;
+                d.z += Math.cos(time * 0.75 + d.driftPhase * 1.3) * d.driftAmp * 0.75;
+                d.y -= d.fallSpeed;
+                d.rx += d.vrx;
+                d.ry += d.vry;
+                d.rz += d.vrz;
+
+                if (d.y < CONFIG.groundY - 1.2) {
+                    const anchor = blossomAnchors[Math.floor(Math.random() * blossomAnchors.length)];
+                    d.x = anchor.pos.x + (Math.random() - 0.5) * 14 - 4;
+                    d.y = anchor.pos.y + Math.random() * 5;
+                    d.z = anchor.pos.z + (Math.random() - 0.5) * 14;
+                }
+
+                petalDummy.position.set(d.x, d.y, d.z);
+                petalDummy.rotation.set(d.rx, d.ry, d.rz);
+                petalDummy.scale.setScalar(d.scale);
+                petalDummy.updateMatrix();
+                fallingPetalMesh.setMatrixAt(i, petalDummy.matrix);
+            }
+            fallingPetalMesh.instanceMatrix.needsUpdate = true;
+        }
+
+        function createPhotos() {
+            const loader = new THREE.TextureLoader();
+            const borderMat = new THREE.MeshBasicMaterial({ color: 0xFFE6F0, side: THREE.DoubleSide });
+
+            for (let i = 0; i < photoFiles.length; i++) {
+                const group = new THREE.Group();
+                const photoGeo = new THREE.PlaneGeometry(8, 8);
+                const borderGeo = new THREE.PlaneGeometry(8.7, 8.7);
+
+                const mat = new THREE.MeshBasicMaterial({
+                    side: THREE.DoubleSide,
+                    color: 0xffffff
+                });
+
+                const photoPlane = new THREE.Mesh(photoGeo, mat);
+                const borderPlane = new THREE.Mesh(borderGeo, borderMat);
+                borderPlane.position.z = -0.08;
+                borderPlane.renderOrder = 11;
+                photoPlane.renderOrder = 12;
+                group.add(borderPlane);
+                group.add(photoPlane);
+
+                loader.load(photoFiles[i], (tex) => {
+                    tex.minFilter = THREE.LinearFilter;
+                    mat.map = tex;
+                    mat.needsUpdate = true;
+                    // Giữ đúng tỉ lệ ảnh để không bị méo
+                    if (tex.image && tex.image.width && tex.image.height) {
+                        const aspect = tex.image.width / tex.image.height;
+                        let w = 8, h = 8;
+                        if (aspect > 1) {
+                            w = 8 * Math.min(aspect, 1.45);
+                            h = w / aspect;
+                        } else {
+                            h = 8 * Math.min(1 / aspect, 1.45);
+                            w = h * aspect;
+                        }
+                        photoPlane.scale.set(w / 8, h / 8, 1);
+                        borderPlane.scale.set((w + 0.65) / 8.7, (h + 0.65) / 8.7, 1);
+                    }
+                });
+
+                group.visible = false;
+                group.scale.set(0, 0, 0);
+                scene.add(group);
+                photoMeshes.push(group);
+            }
+        }
+
+        function createTextMesh(text, font, color, glow, width, height, strokeColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1400;
+            canvas.height = 300;
+            const ctx = canvas.getContext('2d');
+            ctx.font = font;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (strokeColor) {
+                ctx.lineWidth = 10;
+                ctx.strokeStyle = strokeColor;
+                ctx.strokeText(text, 700, 152, 1320);
+            }
+            ctx.shadowColor = glow;
+            ctx.shadowBlur = 32;
+            ctx.fillStyle = color;
+            ctx.fillText(text, 700, 152, 1320);
+
+            const mat = new THREE.MeshBasicMaterial({
+                map: new THREE.CanvasTexture(canvas),
+                transparent: true,
+                depthWrite: false,
+                depthTest: false
+            });
+            const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+            mesh.renderOrder = 14;
+            scene.add(mesh);
+            return mesh;
+        }
+
+        function createDecorations() {
+            loveTextMesh = createTextMesh(
+                'I LOVE YOU',
+                'italic 700 120px "Playfair Display", "Times New Roman", serif',
+                '#FFF5F9',
+                '#FF2E74',
+                38,
+                8.5,
+                'rgba(60, 10, 32, 0.85)'
+            );
+            loveTextMesh.position.set(0, 5.5, 14);
+            loveTextMesh.visible = false;
+
+            titleMesh = createTextMesh(
+                TITLE_TEXT,
+                'italic 600 92px "Playfair Display", "Times New Roman", serif',
+                '#FFF2F7',
+                '#FF5A96',
+                56,
+                12,
+                'rgba(24, 12, 34, 0.5)'
+            );
+            titleMesh.position.set(0, 36.5, 0);
+        }
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0b0e1e, 0.0026);
+
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 600);
+            camera.position.set(0, 3.0, 99);
+            camera.lookAt(0, 3.5, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.06;
+            container.appendChild(renderer.domElement);
+
+            // Hệ thống ánh sáng đêm hoa anh đào tạo khối nổi 3D rõ nét (Yozakura lighting)
+            const hemiLight = new THREE.HemisphereLight(0xffd2e5, 0x100b18, 0.5);
+            scene.add(hemiLight);
+
+            // Ánh trăng chếch trái phía sau tạo viền sáng lên thân cây
+            const moonLight = new THREE.DirectionalLight(0xffeaf6, 1.45);
+            moonLight.position.set(-40, 48, -18);
+            scene.add(moonLight);
+
+            // Đèn viền nhẹ phía phải tách cành khỏi nền đêm
+            const rimLight = new THREE.DirectionalLight(0xffa8ce, 0.65);
+            rimLight.position.set(36, 20, -32);
+            scene.add(rimLight);
+
+            // Ánh đèn lồng ấm nhẹ chiếu lệch một bên gốc cây (tạo tương phản sáng-tối tự nhiên)
+            const lanternLight = new THREE.PointLight(0xffae7a, 1.35, 52);
+            lanternLight.position.set(11, CONFIG.groundY + 6.5, 11);
+            scene.add(lanternLight);
+
+            // Ánh hồng mềm từ tán hoa phản xuống cành trên
+            const canopyGlowLight = new THREE.PointLight(0xff9ac2, 0.72, 65);
+            canopyGlowLight.position.set(-4, 12, 6);
+            scene.add(canopyGlowLight);
+
+            createSkyAndMoon();
+
+            // Nhóm thân cây + rễ + mặt đất
+            treeRootGroup = new THREE.Group();
+            scene.add(treeRootGroup);
+
+            const skeletonGeo = buildSakuraSkeleton();
+            const barkTex = createCherryBarkTextures();
+            const barkMat = new THREE.MeshStandardMaterial({
+                map: barkTex.map,
+                bumpMap: barkTex.bumpMap,
+                bumpScale: 0.42,
+                roughness: 0.88,
+                metalness: 0.04,
+                transparent: true,
+                opacity: 1.0
+            });
+            trunkMesh = new THREE.Mesh(skeletonGeo, barkMat);
+            trunkMesh.renderOrder = 1;
+            treeRootGroup.add(trunkMesh);
+
+            createGroundMound();
+
+            // 4 lớp hoa anh đào đa tầng tạo chiều sâu & độ chân thật cao
+            const texClusterRich = createSakuraClusterTexture('rich');
+            const texClusterLight = createSakuraClusterTexture('light');
+            const texSingle = createSingleBlossomTexture();
+            const texBuds = createBudSprigTexture();
+
+            blossomGroups.push(
+                createBlossomLayer({
+                    count: 2800,
+                    texture: texClusterRich,
+                    layerBias: 'inner',
+                    sizeMin: 5.2,
+                    sizeMax: 8.6,
+                    order: 2,
+                    baseTint: new THREE.Color('#e88fb2')
+                }),
+                createBlossomLayer({
+                    count: 3400,
+                    texture: texClusterLight,
+                    layerBias: 'outer',
+                    sizeMin: 4.8,
+                    sizeMax: 8.0,
+                    order: 3,
+                    baseTint: new THREE.Color('#ffdce9')
+                }),
+                createBlossomLayer({
+                    count: 2600,
+                    texture: texSingle,
+                    layerBias: 'outer',
+                    sizeMin: 2.3,
+                    sizeMax: 4.4,
+                    order: 4,
+                    baseTint: new THREE.Color('#fff2f7')
+                }),
+                createBlossomLayer({
+                    count: 1100,
+                    texture: texBuds,
+                    layerBias: 'bud',
+                    sizeMin: 2.6,
+                    sizeMax: 4.5,
+                    order: 5,
+                    baseTint: new THREE.Color('#f79ec0')
+                })
+            );
+
+            createSparkleMotes();
+            create3DFallingPetals();
+            createPhotos();
+            createDecorations();
+            setupPointerControls(renderer.domElement);
+            animate();
+        }
+
+        // ==========================================
+        // 7. VÒNG LẶP CHUYỂN ĐỘNG & CHUYỂN TRẠNG THÁI
+        // ==========================================
+        let currentSizeScale = 1.0;
+        let currentBlossomOpacity = 1.0;
+
+        function updateMorphPoints(group, targetState, speed, targetRotY, time) {
+            const positions = group.geometry.attributes.position.array;
+            let targetKey = 'tree';
+            if (targetState === 'EXPLODE' || targetState === 'PHOTO') targetKey = 'explode';
+            else if (targetState === 'HEART') targetKey = 'heart';
+
+            const targets = group.geometry.userData[targetKey];
+            for (let i = 0; i < positions.length; i++) {
+                positions[i] += (targets[i] - positions[i]) * speed;
+            }
+            group.geometry.attributes.position.needsUpdate = true;
+
+            if (group.material.uniforms) {
+                group.material.uniforms.uTime.value = time;
+                group.material.uniforms.uTreeBlend.value = treeBlend;
+                group.material.uniforms.uSizeScale.value = currentSizeScale;
+                group.material.uniforms.uOpacity.value = currentBlossomOpacity;
+            }
+
+            if (targetState === 'TREE') {
+                group.rotation.y = targetRotY;
+            } else if (targetState === 'HEART') {
+                group.rotation.y += (Math.sin(heartRotation) * 0.36 - group.rotation.y) * 0.08;
+            } else {
+                group.rotation.y += (targetRotY - group.rotation.y) * 0.06;
+            }
+        }
+
+        let autoTreeAngle = 0;
+        const zeroVec = new THREE.Vector3(0, 0, 0);
+        const tmpVec = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = performance.now() * 0.001;
+            const speed = 0.062;
+
+            const desiredTreeBlend = state === 'TREE' ? 1.0 : 0.0;
+            treeBlend += (desiredTreeBlend - treeBlend) * 0.075;
+
+            const targetSizeScale = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.44 : 0.48);
+            const targetBlossomOpacity = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.94 : 0.68);
+            currentSizeScale += (targetSizeScale - currentSizeScale) * 0.08;
+            currentBlossomOpacity += (targetBlossomOpacity - currentBlossomOpacity) * 0.08;
+
+            if (!isDragging && state === 'TREE') {
+                autoTreeAngle += 0.0022;
+            }
+            manualRotY += (targetManualRotY - manualRotY) * 0.08;
+
+            const handRotY = (handX - 0.5) * 2.8 + manualRotY;
+            const treeRotY = autoTreeAngle + manualRotY;
+            const activeRotY = state === 'TREE' ? treeRotY : handRotY;
+
+            // Đồng bộ xoay thân cây với tán hoa
+            treeRootGroup.rotation.y = treeRotY;
+
+            // Ẩn dần thân cây & mặt đất khi chuyển sang Tung hoa / Xem ảnh / Trái tim
+            trunkMesh.material.opacity = treeBlend;
+            trunkMesh.visible = treeBlend > 0.015;
+            groundMesh.material.opacity = treeBlend;
+            groundMesh.visible = treeBlend > 0.015;
+            carpetPoints.material.opacity = treeBlend * 0.78;
+            carpetPoints.visible = treeBlend > 0.015;
+
+            blossomGroups.forEach(g => updateMorphPoints(g, state, speed, activeRotY, time));
+            updateMorphPoints(sparkleGroup, state, speed, activeRotY, time);
+            update3DFallingPetals(time);
+
+            // Điều chỉnh chữ nổi
+            loveTextMesh.visible = state === 'HEART';
+            titleMesh.visible = state === 'TREE';
+            if (titleMesh.visible) {
+                titleMesh.position.y = 36.2 + Math.sin(time * 1.4) * 0.45;
+            }
+
+            if (state === 'TREE') {
+                photoMeshes.forEach(m => {
+                    m.scale.lerp(zeroVec, 0.14);
+                    if (m.scale.x < 0.03) m.visible = false;
+                });
+            } else if (state === 'HEART') {
+                heartRotation += 0.012;
+                const pulse = 1 + Math.sin(time * 3.1) * 0.05;
+                loveTextMesh.scale.set(pulse, pulse, 1);
+                loveTextMesh.lookAt(camera.position);
+                photoMeshes.forEach(m => {
+                    m.scale.lerp(zeroVec, 0.18);
+                    if (m.scale.x < 0.03) m.visible = false;
+                });
+            } else if (state === 'EXPLODE') {
+                const baseAngle = blossomGroups[0].rotation.y;
+                const angleStep = (Math.PI * 2) / photoMeshes.length;
+                let bestIdx = 0;
+                let maxZ = -999;
+
+                photoMeshes.forEach((mesh, i) => {
+                    mesh.visible = true;
+                    const angle = baseAngle + i * angleStep;
+                    const x = Math.sin(angle) * CONFIG.photoOrbitRadius;
+                    const z = Math.cos(angle) * CONFIG.photoOrbitRadius;
+                    const y = 3.5 + Math.sin(time * 1.1 + i * 0.9) * 3.0;
+
+                    tmpVec.set(x, y, z);
+                    mesh.position.lerp(tmpVec, 0.1);
+                    mesh.lookAt(camera.position);
+
+                    if (z > maxZ) {
+                        maxZ = z;
+                        bestIdx = i;
+                    }
+
+                    const s = z > 4 ? 1.05 + (z / CONFIG.photoOrbitRadius) * 0.72 : 0.68;
+                    tmpVec.set(s, s, s);
+                    mesh.scale.lerp(tmpVec, 0.1);
+                });
+                selectedIndex = bestIdx;
+            } else if (state === 'PHOTO') {
+                photoMeshes.forEach((mesh, i) => {
+                    if (i === selectedIndex) {
+                        mesh.visible = true;
+                        tmpVec.set(0, 3.5, 58);
+                        mesh.position.lerp(tmpVec, 0.11);
+                        tmpVec.set(4.1, 4.1, 4.1);
+                        mesh.scale.lerp(tmpVec, 0.11);
+                        mesh.lookAt(camera.position);
+                    } else {
+                        mesh.scale.lerp(zeroVec, 0.16);
+                        if (mesh.scale.x < 0.03) mesh.visible = false;
+                    }
+                });
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // ==========================================
+        // 8. ĐIỀU KHIỂN CỬ CHỈ TAY + TƯƠNG TÁC CHUỘT/CHẠM
+        // ==========================================
+        function updateStatusBadge(nextState, text, color) {
+            state = nextState;
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerText = text;
+            statusDiv.style.color = color;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === nextState);
+            });
+        }
+
+        function setManualMode(mode) {
+            if (mode === 'TREE') updateStatusBadge('TREE', '🌸 Chúc mừng sinh nhật 🌸', '#FFD9E8');
+            else if (mode === 'EXPLODE') updateStatusBadge('EXPLODE', '🖐 Tung Hoa & Ảnh', '#FFE3F0');
+            else if (mode === 'PHOTO') {
+                if (state === 'PHOTO') {
+                    selectedIndex = (selectedIndex + 1) % photoMeshes.length;
+                }
+                updateStatusBadge('PHOTO', `👌 Xem Ảnh (${selectedIndex + 1}/${photoMeshes.length})`, '#C4F5FF');
+            } else if (mode === 'HEART') updateStatusBadge('HEART', '🤲 Trái Tim Yêu Thương', '#FF8FBE');
+        }
+
+        function setupPointerControls(domEl) {
+            domEl.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                lastPointerX = e.clientX;
+            });
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - lastPointerX;
+                lastPointerX = e.clientX;
+                targetManualRotY += dx * 0.008;
+            });
+            window.addEventListener('pointerup', () => {
+                isDragging = false;
+            });
+        }
+
+        async function startSystem() {
+            if (systemStarted) return;
+            systemStarted = true;
+
+            document.getElementById('btnStart').style.display = 'none';
+            document.body.classList.add('started');
+            bgMusic.play().catch(() => { });
+
+            const video = document.getElementsByClassName('input_video')[0];
+            const canvas = document.getElementById('camera-preview');
+            const ctx = canvas.getContext('2d');
+
+            if (
+                typeof Hands === 'undefined' ||
+                typeof Camera === 'undefined' ||
+                !navigator.mediaDevices ||
+                !navigator.mediaDevices.getUserMedia
+            ) {
+                return;
+            }
+
+            // Kiểm tra camera nhẹ nhàng trước khi khởi chạy MediaPipe (tránh hộp thoại alert khi không có webcam)
+            try {
+                const probeStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+                probeStream.getTracks().forEach(t => t.stop());
+            } catch (_) {
+                canvas.style.display = 'none';
+                return;
+            }
+
+            try {
+                let frameCnt = 0;
+                const hands = new Hands({
+                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                });
+                hands.setOptions({
+                    maxNumHands: 2,
+                    modelComplexity: 0,
+                    minDetectionConfidence: 0.5,
+                    minTrackingConfidence: 0.5
+                });
+
+                hands.onResults(results => {
+                    canvas.style.display = 'block';
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+                    // Kiểm tra 2 tay ghép trái tim
+                    if (results.multiHandLandmarks && results.multiHandLandmarks.length === 2) {
+                        const [hand1, hand2] = results.multiHandLandmarks;
+                        const thumb1 = hand1[4], index1 = hand1[8];
+                        const thumb2 = hand2[4], index2 = hand2[8];
+
+                        const thumbDist = Math.hypot(thumb1.x - thumb2.x, thumb1.y - thumb2.y);
+                        const indexDist = Math.hypot(index1.x - index2.x, index1.y - index2.y);
+                        const avgY1 = (thumb1.y + index1.y) / 2;
+                        const avgY2 = (thumb2.y + index2.y) / 2;
+
+                        if (thumbDist < 0.08 && indexDist > 0.15 && Math.abs(avgY1 - avgY2) < 0.1) {
+                            updateStatusBadge('HEART', '🤲 2 Tay Ghép Trái Tim', '#FF8FBE');
+                            return;
+                        }
+                    }
+
+                    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                        const lm = results.multiHandLandmarks[0];
+                        handX = lm[9].x;
+
+                        const wrist = lm[0];
+                        let openDist = 0;
+                        [8, 12, 16, 20].forEach(i => {
+                            openDist += Math.hypot(lm[i].x - wrist.x, lm[i].y - wrist.y);
+                        });
+                        const avgDist = openDist / 4;
+                        const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+
+                        if (avgDist < 0.25) updateStatusBadge('TREE', '✊ Kết Cây Anh Đào', '#FFD9E8');
+                        else if (pinchDist < 0.05) updateStatusBadge('PHOTO', '👌 Xem Ảnh', '#C4F5FF');
+                        else updateStatusBadge('EXPLODE', '🖐 Tung Hoa & Ảnh', '#FFE3F0');
+                    } else {
+                        updateStatusBadge('TREE', '🌸 Chúc mừng sinh nhật 🌸', '#FFD9E8');
+                    }
+                });
+
+                const cameraUtils = new Camera(video, {
+                    onFrame: async () => {
+                        frameCnt++;
+                        if (frameCnt % 3 !== 0) return;
+                        await hands.send({ image: video });
+                    },
+                    width: 320,
+                    height: 240
+                });
+                cameraUtils.start().catch(() => {
+                    canvas.style.display = 'none';
+                });
+            } catch (err) {
+                console.warn('Camera hand-tracking unavailable:', err);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            const pr = Math.min(window.devicePixelRatio, 2);
+            renderer.setPixelRatio(pr);
+            blossomGroups.forEach(g => {
+                if (g.material.uniforms && g.material.uniforms.uPixelRatio) {
+                    g.material.uniforms.uPixelRatio.value = pr;
+                }
+            });
+        });
+
+        // Hiển thị ngay cây hoa anh đào 3D khi mở trang
+        init3D();
+    </script>
+</body>
+
+</html>
