@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Christmas</title>
+    <title>Hoa Anh Đào</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
@@ -36,8 +36,8 @@
         .badge {
             display: inline-block;
             background: rgba(0, 0, 0, 0.7);
-            border: 2px solid #FFD700;
-            color: #FFD700;
+            border: 2px solid #FF9EC4;
+            color: #FF9EC4;
             padding: 10px 25px;
             border-radius: 50px;
             font-size: 18px;
@@ -45,8 +45,8 @@
             margin-bottom: 10px;
             text-transform: uppercase;
             letter-spacing: 1px;
-            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
-            text-shadow: 0 0 10px #FFD700;
+            box-shadow: 0 0 20px rgba(255, 130, 180, 0.5);
+            text-shadow: 0 0 10px #FF9EC4;
         }
 
         .guide {
@@ -59,53 +59,39 @@
         button {
             pointer-events: auto;
             cursor: pointer;
-            background: linear-gradient(to bottom, #D32F2F, #8B0000);
+            background: linear-gradient(to bottom, #FF6FA5, #B8336A);
             color: #FFF;
-            border: 2px solid #FFD700;
+            border: 2px solid #FFD1E3;
             padding: 15px 50px;
             border-radius: 30px;
             font-weight: 800;
             font-size: 16px;
-            box-shadow: 0 0 30px rgba(255, 0, 0, 0.6);
+            box-shadow: 0 0 30px rgba(255, 110, 165, 0.6);
             animation: pulse 1.5s infinite;
         }
 
         @keyframes pulse {
-            0% {
-                transform: scale(1);
-            }
-
-            50% {
-                transform: scale(1.05);
-            }
-
-            100% {
-                transform: scale(1);
-            }
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
         }
 
         #camera-preview {
             position: fixed;
             top: 12px;
             right: 12px;
-
             width: 96px;
             height: 72px;
-
             border-radius: 10px;
             overflow: hidden;
-
             border: 1.5px solid rgba(255, 255, 255, 0.4);
             box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
-
             transform: scaleX(-1);
             opacity: 0.65;
-
             z-index: 200;
             pointer-events: none;
             background: #000;
         }
-
 
         #error-log {
             display: none;
@@ -123,96 +109,195 @@
 <body>
     <div id="error-log"></div>
     <div id="ui-layer">
-        <div id="status" class="badge">🎄 Merry Christmas 🎄</div>
+        <div id="status" class="badge">🌸 Chúc mừng sinh nhật 🌸</div>
         <div class="guide">
-            🖐 <b>Xòe:</b> Bung Quà & Đèn &nbsp;|&nbsp; 👌 <b>Pinch:</b> Xem ảnh &nbsp;|&nbsp; ✊ <b>Nắm:</b> Thu cây
+            🖐 <b>Xòe:</b> Tung Hoa &nbsp;|&nbsp; 👌 <b>Pinch:</b> Xem ảnh &nbsp;|&nbsp; ✊ <b>Nắm:</b> Kết cây
             &nbsp;|&nbsp; 🤲<b>2 Tay Cong:</b> Trái Tim
         </div>
         <button id="btnStart" onclick="startSystem()">Start</button>
     </div>
 
     <div id="canvas-container"></div>
-    <video class="input_video" style="display:none"></video>
+    <video class="input_video" style="display:none" playsinline></video>
     <canvas id="camera-preview"></canvas>
 
     <script>
         // ==========================================
         // 1. RESOURCES CONFIG
         // ==========================================
+        const TITLE_TEXT = "Chúc mừng sinh nhật"; // Đổi chữ trên ngọn cây ở đây
         const MUSIC_URL = "./audio.mp3";
         let bgMusic = new Audio(MUSIC_URL);
         bgMusic.loop = true; bgMusic.volume = 1.0;
 
+        // Thêm/bớt ảnh: chỉ cần sửa danh sách này và folder img
         const loader = new THREE.TextureLoader();
-        const photoFiles = ['./img/1.png', './img/2.png', './img/3.png', './img/4.png', './img/5.png', './img/6.png', './img/7.png']; //Thay hoặc thêm số ảnh dòng 319 sửa ở đây và folder img
-        const photoTextures = [];
-        photoFiles.forEach((f, i) => photoTextures[i] = loader.load(f));
+        const photoFiles = ['./img/1.png', './img/2.png', './img/3.png', './img/4.png', './img/5.png', './img/6.png', './img/7.png'];
+        const photoTextures = photoFiles.map(f => loader.load(f));
+
+        function drawBlossom(ctx, inner, outer) {
+            ctx.save();
+            ctx.translate(64, 64);
+            const grd = ctx.createRadialGradient(0, 0, 4, 0, 0, 58);
+            grd.addColorStop(0, inner);
+            grd.addColorStop(1, outer);
+            ctx.fillStyle = grd;
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(-32, -16, -30, -52, -10, -60);
+                ctx.lineTo(0, -50); // khía đầu cánh
+                ctx.lineTo(10, -60);
+                ctx.bezierCurveTo(30, -52, 32, -16, 0, 0);
+                ctx.fill();
+                ctx.rotate(Math.PI * 2 / 5);
+            }
+            // Nhụy hoa
+            ctx.fillStyle = '#FFE27A';
+            for (let i = 0; i < 7; i++) {
+                const a = i / 7 * Math.PI * 2;
+                ctx.beginPath();
+                ctx.arc(Math.cos(a) * 11, Math.sin(a) * 11, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
 
         function createCustomTexture(type) {
             const canvas = document.createElement('canvas');
             canvas.width = 128; canvas.height = 128;
             const ctx = canvas.getContext('2d');
-            const cx = 64, cy = 64;
 
-            if (type === 'gold_glow') {
-                const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, 40);
-                grd.addColorStop(0, '#FFFFFF');
-                grd.addColorStop(0.2, '#FFFFE0');
-                grd.addColorStop(0.5, '#FFD700');
-                grd.addColorStop(1, 'rgba(0,0,0,0)');
+            if (type === 'pink') {
+                drawBlossom(ctx, '#E8417F', '#FFB3D1');
+            } else if (type === 'white') {
+                drawBlossom(ctx, '#FF8FBA', '#FFF0F6');
+            } else if (type === 'wood') {
+                const grd = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
+                grd.addColorStop(0, '#8A5A44');
+                grd.addColorStop(0.7, '#5C382B');
+                grd.addColorStop(1, 'rgba(60,35,25,0)');
                 ctx.fillStyle = grd; ctx.fillRect(0, 0, 128, 128);
-
-            } else if (type === 'red_light') {
-                const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, 50);
-                grd.addColorStop(0, '#FFAAAA');
-                grd.addColorStop(0.3, '#FF0000');
-                grd.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = grd; ctx.fillRect(0, 0, 128, 128);
-
-            } else if (type === 'gift_red') {
-                ctx.fillStyle = '#D32F2F'; 
-                ctx.fillRect(20, 20, 88, 88);
-                ctx.fillStyle = '#FFD700';
-                ctx.fillRect(54, 20, 20, 88);
-                ctx.fillRect(20, 54, 88, 20);
-                ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 2; ctx.strokeRect(20, 20, 88, 88);
+            } else if (type === 'petal') {
+                ctx.fillStyle = '#FFC2DA';
+                ctx.beginPath();
+                ctx.moveTo(64, 112);
+                ctx.bezierCurveTo(8, 80, 24, 14, 52, 16);
+                ctx.lineTo(64, 34);
+                ctx.lineTo(76, 16);
+                ctx.bezierCurveTo(104, 14, 120, 80, 64, 112);
+                ctx.fill();
             }
             return new THREE.CanvasTexture(canvas);
         }
 
         const textures = {
-            gold: createCustomTexture('gold_glow'),
-            red: createCustomTexture('red_light'),
-            gift: createCustomTexture('gift_red')
+            wood: createCustomTexture('wood'),
+            pink: createCustomTexture('pink'),
+            white: createCustomTexture('white'),
+            petal: createCustomTexture('petal')
         };
 
         // ==========================================
         // 2. SYSTEM CONFIG
         // ==========================================
         const CONFIG = {
-            goldCount: 2000,  
-            redCount: 300,  
-            giftCount: 150, 
+            woodCount: 3000,
+            pinkCount: 2000,
+            whiteCount: 700,
+            bigCount: 160,
+            fallingCount: 220,
             explodeRadius: 65,
             photoOrbitRadius: 25,
-            treeHeight: 70,
-            treeBaseRadius: 35,
-            heartSize: 40 
+            groundY: -29,
+            heartSize: 30
         };
 
         let scene, camera, renderer;
-        let groupGold, groupRed, groupGift; 
+        let groupWood, groupPink, groupWhite, groupBig, fallingPetals;
         let photoMeshes = [];
-        let titleMesh, starMesh;
+        let titleMesh, loveTextMesh;
 
         let state = 'TREE';
         let selectedIndex = 0;
         let handX = 0.5;
         let heartRotation = 0;
 
-        
         // ==========================================
-        // 3. THREE.JS SYSTEM
+        // 3. CẤU TRÚC CÂY ANH ĐÀO
+        // ==========================================
+        const branches = [];
+        const tips = [];
+
+        function grow(start, dir, length, radius, depth) {
+            const end = start.clone().addScaledVector(dir, length);
+            branches.push({ a: start, b: end, r: radius, weight: length * radius });
+            if (depth <= 1) tips.push(end);
+            if (depth === 0) return;
+
+            const turn = Math.random() * Math.PI * 2;
+            for (let k = 0; k < 3; k++) {
+                const a = turn + k * Math.PI * 2 / 3;
+                const d = dir.clone();
+                d.x += Math.cos(a) * 0.75;
+                d.z += Math.sin(a) * 0.75;
+                d.y += (Math.random() - 0.35) * 0.5;
+                d.normalize();
+                grow(end, d, length * (0.65 + Math.random() * 0.15), radius * 0.55, depth - 1);
+            }
+        }
+
+        function buildTree() {
+            const base = new THREE.Vector3(0, CONFIG.groundY, 0);
+            const fork = new THREE.Vector3(1.5, CONFIG.groundY + 22, 0);
+            branches.push({ a: base, b: fork, r: 4.2, weight: 22 * 4.2 });
+
+            for (let i = 0; i < 5; i++) {
+                const a = i / 5 * Math.PI * 2;
+                const dir = new THREE.Vector3(Math.cos(a), 0.7, Math.sin(a)).normalize();
+                grow(fork, dir, 15, 2.2, 2);
+            }
+            grow(fork, new THREE.Vector3(-0.05, 1, 0).normalize(), 15, 2.4, 2);
+        }
+
+        function pickBranch() {
+            const total = branches.reduce((s, br) => s + br.weight, 0);
+            let n = Math.random() * total;
+            for (const br of branches) {
+                n -= br.weight;
+                if (n <= 0) return br;
+            }
+            return branches[0];
+        }
+
+        function randomInSphere(radius) {
+            const phi = Math.acos(2 * Math.random() - 1);
+            const lam = 2 * Math.PI * Math.random();
+            const r = radius * Math.cbrt(Math.random());
+            return new THREE.Vector3(
+                r * Math.sin(phi) * Math.cos(lam),
+                r * Math.sin(phi) * Math.sin(lam),
+                r * Math.cos(phi)
+            );
+        }
+
+        function treePoint(type) {
+            if (type === 'wood') {
+                const br = pickBranch();
+                const t = Math.random();
+                // Gốc to, ngọn nhỏ dần
+                let r = br.r * (1 - t * 0.4);
+                if (br.a.y === CONFIG.groundY) r *= 1 + Math.pow(1 - t, 4) * 0.35;
+                return br.a.clone().lerp(br.b, t).add(randomInSphere(r * 0.7));
+            }
+            const tip = tips[Math.floor(Math.random() * tips.length)];
+            const offset = randomInSphere(6.5);
+            offset.y *= 0.7;
+            return tip.clone().add(offset);
+        }
+
+        // ==========================================
+        // 4. THREE.JS SYSTEM
         // ==========================================
         function init3D() {
             const container = document.getElementById('canvas-container');
@@ -227,89 +312,99 @@
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             container.appendChild(renderer.domElement);
 
-            groupGold = createParticleSystem('gold', CONFIG.goldCount, 2.0);
-            groupRed = createParticleSystem('red', CONFIG.redCount, 3.5); 
-            groupGift = createParticleSystem('gift', CONFIG.giftCount, 3.0); 
+            buildTree();
+            groupWood = createParticleSystem('wood', 'wood', CONFIG.woodCount, 2.0, 1);
+            groupPink = createParticleSystem('flower', 'pink', CONFIG.pinkCount, 2.4, 2);
+            groupWhite = createParticleSystem('flower', 'white', CONFIG.whiteCount, 2.2, 3);
+            groupBig = createParticleSystem('flower', 'pink', CONFIG.bigCount, 4.0, 4);
+            fallingPetals = createFallingPetals();
 
             createPhotos();
             createDecorations();
             animate();
         }
 
-        function createParticleSystem(type, count, size) {
-            const pPositions = [];
-            const pExplodeTargets = [];
-            const pTreeTargets = [];
-            const pHeartTargets = [];
+        function createParticleSystem(kind, texName, count, size, order) {
+            const pTree = [], pExplode = [], pHeart = [];
 
             for (let i = 0; i < count; i++) {
-                
-                const h = Math.random() * CONFIG.treeHeight;
-                const y = h - CONFIG.treeHeight / 2;
+                const p = treePoint(kind);
+                pTree.push(p.x, p.y, p.z);
 
-                
-                let radiusRatio = (type === 'gold') ? Math.sqrt(Math.random()) : 0.9 + Math.random() * 0.1;
-
-                const maxR = (1 - (h / CONFIG.treeHeight)) * CONFIG.treeBaseRadius;
-                const r = maxR * radiusRatio;
-                const theta = Math.random() * Math.PI * 2;
-
-                const tx = r * Math.cos(theta);
-                const tz = r * Math.sin(theta);
-                pTreeTargets.push(tx, y, tz);
-
-                
-                const u = Math.random();
-                const v = Math.random();
-                const phi = Math.acos(2 * v - 1);
-                const lam = 2 * Math.PI * u;
-
-                
-                let radMult = (type === 'gift') ? 1.2 : 1.0;
-                const rad = CONFIG.explodeRadius * Math.cbrt(Math.random()) * radMult;
-
-                const ex = rad * Math.sin(phi) * Math.cos(lam);
-                const ey = rad * Math.sin(phi) * Math.sin(lam);
-                const ez = rad * Math.cos(phi);
-                pExplodeTargets.push(ex, ey, ez);
+                const e = randomInSphere(CONFIG.explodeRadius);
+                pExplode.push(e.x, e.y, e.z);
 
                 // --- Heart shape ---
                 const t = Math.random() * Math.PI * 2;
                 const s = CONFIG.heartSize;
-                let hx = s * 16 * Math.pow(Math.sin(t), 3) / 16;
-                let hy = s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
-                let hz = (Math.random() - 0.5) * 15;
-                pHeartTargets.push(hx, hy, hz);
-
-                
-                pPositions.push(tx, y, tz);
+                pHeart.push(
+                    s * Math.pow(Math.sin(t), 3),
+                    s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16,
+                    (Math.random() - 0.5) * 15
+                );
             }
 
             const geo = new THREE.BufferGeometry();
-            geo.setAttribute('position', new THREE.Float32BufferAttribute(pPositions, 3));
-            geo.userData = { tree: pTreeTargets, explode: pExplodeTargets, heart: pHeartTargets };
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pTree, 3));
+            geo.userData = { tree: pTree, explode: pExplode, heart: pHeart };
 
             const mat = new THREE.PointsMaterial({
                 size: size,
-                map: textures[type],
-                transparent: true, opacity: 1.0,
-                
-                blending: (type === 'gift') ? THREE.NormalBlending : THREE.AdditiveBlending,
+                map: textures[texName],
+                transparent: true,
+                alphaTest: 0.05,
                 depthWrite: false,
                 sizeAttenuation: true
             });
 
             const points = new THREE.Points(geo, mat);
+            points.renderOrder = order; // thân vẽ trước, hoa vẽ sau
+            points.frustumCulled = false;
             scene.add(points);
             return points;
+        }
+
+        function createFallingPetals() {
+            const pos = [];
+            for (let i = 0; i < CONFIG.fallingCount; i++) {
+                pos.push(
+                    (Math.random() - 0.5) * 90,
+                    CONFIG.groundY + Math.random() * 70,
+                    (Math.random() - 0.5) * 60
+                );
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({
+                size: 1.8, map: textures.petal, transparent: true,
+                opacity: 0.9, alphaTest: 0.05, depthWrite: false
+            });
+            const points = new THREE.Points(geo, mat);
+            points.renderOrder = 5;
+            points.frustumCulled = false;
+            scene.add(points);
+            return points;
+        }
+
+        function updateFallingPetals(time) {
+            const p = fallingPetals.geometry.attributes.position.array;
+            for (let i = 0; i < p.length; i += 3) {
+                p[i] += Math.sin(time + i) * 0.05 + 0.02;
+                p[i + 1] -= 0.06 + (i % 5) * 0.012;
+                if (p[i + 1] < CONFIG.groundY - 2) {
+                    p[i] = (Math.random() - 0.5) * 90;
+                    p[i + 1] = 34;
+                }
+            }
+            fallingPetals.geometry.attributes.position.needsUpdate = true;
         }
 
         function createPhotos() {
             const geo = new THREE.PlaneGeometry(8, 8);
             const borderGeo = new THREE.PlaneGeometry(9, 9);
-            const borderMat = new THREE.MeshBasicMaterial({ color: 0xFFD700 });
+            const borderMat = new THREE.MeshBasicMaterial({ color: 0xFFC2DA });
 
-            for (let i = 0; i < 7; i++) { //số ảnh hiển thị 4
+            for (let i = 0; i < photoFiles.length; i++) {
                 const mat = new THREE.MeshBasicMaterial({
                     map: photoTextures[i], side: THREE.DoubleSide
                 });
@@ -325,79 +420,41 @@
             }
         }
 
-        function createDecorations() {
-            // ===============================
-            // ❤️ I LOVE YOU (INSIDE HEART)
-            // ===============================
-            const loveCanvas = document.createElement('canvas');
-            loveCanvas.width = 1024;
-            loveCanvas.height = 256;
-            const lctx = loveCanvas.getContext('2d');
+        function createTextMesh(text, font, color, glow, width, height) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.font = font;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = color;
+            ctx.shadowColor = glow;
+            ctx.shadowBlur = 40;
+            ctx.fillText(text, 512, 160, 1000);
 
-            lctx.clearRect(0, 0, 1024, 256);
-            lctx.font = 'bold italic 120px "Times New Roman"';
-            lctx.textAlign = 'center';
-            lctx.fillStyle = '#FF3366';
-            lctx.shadowColor = '#FF99AA';
-            lctx.shadowBlur = 40;
-            lctx.fillText('I LOVE YOU', 512, 160);
-
-            const loveTex = new THREE.CanvasTexture(loveCanvas);
-            const loveMat = new THREE.MeshBasicMaterial({
-                map: loveTex,
+            const mat = new THREE.MeshBasicMaterial({
+                map: new THREE.CanvasTexture(canvas),
                 transparent: true,
                 blending: THREE.AdditiveBlending,
                 depthWrite: false
             });
-
-            loveTextMesh = new THREE.Mesh(
-                new THREE.PlaneGeometry(40, 10),
-                loveMat
-            );
-
-            loveTextMesh.position.set(0, 0, 0);
-            loveTextMesh.visible = false;
-            scene.add(loveTextMesh);
-
-            
-            const canvas = document.createElement('canvas');
-            canvas.width = 1024; canvas.height = 256;
-            const ctx = canvas.getContext('2d');
-            ctx.font = 'bold italic 90px "Times New Roman"';
-            ctx.fillStyle = '#FFD700'; ctx.textAlign = 'center';
-            ctx.shadowColor = "#FF0000"; ctx.shadowBlur = 40;
-            ctx.fillText("MERRY CHRISTMAS", 512, 130);
-
-            const tex = new THREE.CanvasTexture(canvas);
-            const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending });
-            titleMesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 15), mat);
-            titleMesh.position.set(0, 50, 0);
-            scene.add(titleMesh);
-
-            
-            const starCanvas = document.createElement('canvas');
-            starCanvas.width = 128; starCanvas.height = 128;
-            const sCtx = starCanvas.getContext('2d');
-            sCtx.fillStyle = "#FFFF00"; sCtx.shadowColor = "#FFF"; sCtx.shadowBlur = 20;
-            sCtx.beginPath();
-            const cx = 64, cy = 64, outer = 50, inner = 20;
-            for (let i = 0; i < 5; i++) {
-                sCtx.lineTo(cx + Math.cos((18 + i * 72) / 180 * Math.PI) * outer, cy - Math.sin((18 + i * 72) / 180 * Math.PI) * outer);
-                sCtx.lineTo(cx + Math.cos((54 + i * 72) / 180 * Math.PI) * inner, cy - Math.sin((54 + i * 72) / 180 * Math.PI) * inner);
-            }
-            sCtx.closePath(); sCtx.fill();
-            const starTex = new THREE.CanvasTexture(starCanvas);
-            const starMat = new THREE.MeshBasicMaterial({ map: starTex, transparent: true, blending: THREE.AdditiveBlending });
-            starMesh = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), starMat);
-            starMesh.position.set(0, CONFIG.treeHeight / 2 + 2, 0);
-            scene.add(starMesh);
+            const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+            mesh.renderOrder = 6;
+            scene.add(mesh);
+            return mesh;
         }
 
-        function updateParticleGroup(group, targetState, speed, handRotY, time, isBlinking) {
+        function createDecorations() {
+            loveTextMesh = createTextMesh('I LOVE YOU', 'bold italic 120px "Times New Roman"', '#FF3366', '#FF99AA', 40, 10);
+            loveTextMesh.visible = false;
+
+            titleMesh = createTextMesh(TITLE_TEXT, 'bold italic 84px "Times New Roman"', '#FFD1E3', '#FF2D78', 60, 15);
+            titleMesh.position.set(0, 40, 0);
+        }
+
+        function updateParticleGroup(group, targetState, speed, handRotY) {
             const positions = group.geometry.attributes.position.array;
             let targetKey = 'tree';
-            if (targetState === 'EXPLODE') targetKey = 'explode';
-            else if (targetState === 'PHOTO') targetKey = 'explode';
+            if (targetState === 'EXPLODE' || targetState === 'PHOTO') targetKey = 'explode';
             else if (targetState === 'HEART') targetKey = 'heart';
 
             const targets = group.geometry.userData[targetKey];
@@ -407,23 +464,11 @@
             }
             group.geometry.attributes.position.needsUpdate = true;
 
-            
             if (targetState === 'TREE') {
                 group.rotation.y += 0.003;
-                
-                if (isBlinking) {
-                    
-                    
-                    const scale = 1 + Math.sin(time * 5) * 0.2;
-                    group.scale.set(scale, scale, scale);
-                } else {
-                    group.scale.set(1, 1, 1);
-                }
             } else if (targetState === 'HEART') {
-                group.scale.set(1, 1, 1);
-                group.rotation.y = heartRotation;
+                group.rotation.y = Math.sin(heartRotation) * 0.4; // lắc nhẹ, luôn thấy rõ trái tim
             } else {
-                group.scale.set(1, 1, 1);
                 group.rotation.y += (handRotY - group.rotation.y) * 0.05;
             }
         }
@@ -434,50 +479,29 @@
             const speed = 0.06;
             const handRotY = (handX - 0.5) * 2.5;
 
-            
-            updateParticleGroup(groupGold, state, speed, handRotY, time, false);
-            updateParticleGroup(groupRed, state, speed, handRotY, time, false); 
-            updateParticleGroup(groupGift, state, speed, handRotY, time, false);
+            [groupWood, groupPink, groupWhite, groupBig].forEach(g => updateParticleGroup(g, state, speed, handRotY));
+            updateFallingPetals(time);
 
-            // Quay trái tim
-            if (state === 'HEART') {
-                heartRotation += 0.01;
-                // ❤️ Hiện chữ I LOVE YOU trong tim
-                loveTextMesh.visible = true;
+            // Thân cây mờ đi khi tung hoa / trái tim
+            const woodOpacity = state === 'TREE' ? 1 : 0.12;
+            groupWood.material.opacity += (woodOpacity - groupWood.material.opacity) * 0.08;
 
-                // Nhịp đập nhẹ
-                const pulse = 1 + Math.sin(time * 3) * 0.05;
-                loveTextMesh.scale.set(pulse, pulse, 1);
-
-                // Giữ chữ luôn quay về camera
-                loveTextMesh.lookAt(camera.position);
-
-            }
-
-            
-            photoMeshes.forEach((mesh, i) => {
-                if (!mesh.material.map && photoTextures[i]) {
-                    mesh.material.map = photoTextures[i]; mesh.material.needsUpdate = true;
-                }
-            });
+            loveTextMesh.visible = state === 'HEART';
+            titleMesh.visible = state === 'TREE';
 
             if (state === 'TREE') {
-                if (loveTextMesh) loveTextMesh.visible = false;
-
-                titleMesh.visible = true; starMesh.visible = true;
-                titleMesh.scale.lerp(new THREE.Vector3(1, 1, 1), 0.1);
-                starMesh.rotation.z -= 0.02;
                 photoMeshes.forEach(m => { m.scale.lerp(new THREE.Vector3(0, 0, 0), 0.1); m.visible = false; });
 
             } else if (state === 'HEART') {
-                titleMesh.visible = false; starMesh.visible = false;
+                heartRotation += 0.01;
+                const pulse = 1 + Math.sin(time * 3) * 0.05;
+                loveTextMesh.scale.set(pulse, pulse, 1);
+                loveTextMesh.lookAt(camera.position);
                 photoMeshes.forEach(m => { m.scale.lerp(new THREE.Vector3(0, 0, 0), 0.1); m.visible = false; });
 
             } else if (state === 'EXPLODE') {
-                titleMesh.visible = false; starMesh.visible = false;
-
-                const baseAngle = groupGold.rotation.y;
-                const angleStep = (Math.PI * 2) / 5;
+                const baseAngle = groupPink.rotation.y;
+                const angleStep = (Math.PI * 2) / photoMeshes.length;
                 let bestIdx = 0; let maxZ = -999;
 
                 photoMeshes.forEach((mesh, i) => {
@@ -492,22 +516,18 @@
 
                     if (z > maxZ) { maxZ = z; bestIdx = i; }
 
-                    if (z > 5) {
-                        const distScale = 1.0 + (z / CONFIG.photoOrbitRadius) * 0.8;
-                        mesh.scale.lerp(new THREE.Vector3(distScale, distScale, distScale), 0.1);
-                    } else {
-                        mesh.scale.lerp(new THREE.Vector3(0.6, 0.6, 0.6), 0.1);
-                    }
+                    const s = z > 5 ? 1.0 + (z / CONFIG.photoOrbitRadius) * 0.8 : 0.6;
+                    mesh.scale.lerp(new THREE.Vector3(s, s, s), 0.1);
                 });
                 selectedIndex = bestIdx;
 
             } else if (state === 'PHOTO') {
                 photoMeshes.forEach((mesh, i) => {
                     if (i === selectedIndex) {
+                        mesh.visible = true;
                         mesh.position.lerp(new THREE.Vector3(0, 0, 60), 0.1);
                         mesh.scale.lerp(new THREE.Vector3(5, 5, 5), 0.1);
                         mesh.lookAt(camera.position);
-                        mesh.rotation.z = 0;
                     } else {
                         mesh.scale.lerp(new THREE.Vector3(0, 0, 0), 0.1);
                     }
@@ -527,40 +547,33 @@
             const ctx = canvas.getContext('2d');
             const statusDiv = document.getElementById('status');
 
+            function setStatus(next, text, color) {
+                state = next;
+                statusDiv.innerText = text;
+                statusDiv.style.color = color;
+            }
+
             let frameCnt = 0;
             const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
             hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
 
             hands.onResults(results => {
-                ctx.clearRect(0, 0, 100, 75); ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
-
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
 
                 // Kiểm tra 2 tay làm trái tim
                 if (results.multiHandLandmarks.length === 2) {
-                    const hand1 = results.multiHandLandmarks[0];
-                    const hand2 = results.multiHandLandmarks[1];
+                    const [hand1, hand2] = results.multiHandLandmarks;
+                    const thumb1 = hand1[4], index1 = hand1[8];
+                    const thumb2 = hand2[4], index2 = hand2[8];
 
-                    // Lấy đầu ngón cái và ngón trỏ của 2 tay
-                    const thumb1 = hand1[4];
-                    const index1 = hand1[8];
-                    const thumb2 = hand2[4];
-                    const index2 = hand2[8];
-
-                    // Tính khoảng cách giữa các ngón
                     const thumbDist = Math.hypot(thumb1.x - thumb2.x, thumb1.y - thumb2.y);
                     const indexDist = Math.hypot(index1.x - index2.x, index1.y - index2.y);
-
-                    // Kiểm tra vị trí tạo thành hình trái tim
                     const avgY1 = (thumb1.y + index1.y) / 2;
                     const avgY2 = (thumb2.y + index2.y) / 2;
-                    const thumbsClose = thumbDist < 0.08;
-                    const indexesApart = indexDist > 0.15;
-                    const sameHeight = Math.abs(avgY1 - avgY2) < 0.1;
 
-                    if (thumbsClose && indexesApart && sameHeight) {
-                        state = 'HEART';
-                        statusDiv.innerText = "🤲 2 Tay Ghép Trái Tim";
-                        statusDiv.style.color = "#FF69B4";
+                    if (thumbDist < 0.08 && indexDist > 0.15 && Math.abs(avgY1 - avgY2) < 0.1) {
+                        setStatus('HEART', "🤲 2 Tay Ghép Trái Tim", "#FF69B4");
                         return;
                     }
                 }
@@ -569,26 +582,17 @@
                     const lm = results.multiHandLandmarks[0];
                     handX = lm[9].x;
 
-                    const tips = [8, 12, 16, 20];
                     const wrist = lm[0];
                     let openDist = 0;
-                    tips.forEach(i => openDist += Math.hypot(lm[i].x - wrist.x, lm[i].y - wrist.y));
+                    [8, 12, 16, 20].forEach(i => openDist += Math.hypot(lm[i].x - wrist.x, lm[i].y - wrist.y));
                     const avgDist = openDist / 4;
                     const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
 
-                    if (avgDist < 0.25) {
-                        state = 'TREE';
-                        statusDiv.innerText = "✊ Thu Cây Thông"; statusDiv.style.color = "#FFD700";
-                    } else if (pinchDist < 0.05) {
-                        state = 'PHOTO';
-                        statusDiv.innerText = "👌 Xem Ảnh"; statusDiv.style.color = "#00FFFF";
-                    } else {
-                        state = 'EXPLODE';
-                        statusDiv.innerText = "🖐 Bung Quà & Ảnh"; statusDiv.style.color = "#FFA500";
-                    }
+                    if (avgDist < 0.25) setStatus('TREE', "✊ Kết Cây Anh Đào", "#FF9EC4");
+                    else if (pinchDist < 0.05) setStatus('PHOTO', "👌 Xem Ảnh", "#00FFFF");
+                    else setStatus('EXPLODE', "🖐 Tung Hoa & Ảnh", "#FFD1E3");
                 } else {
-                    state = 'TREE';
-                    statusDiv.innerText = "🎄 Giang Sinh An Lanh 🎄"; statusDiv.style.color = "#FFF";
+                    setStatus('TREE', "🌸 Chúc Mừng Năm Mới 🌸", "#FFF");
                 }
             });
 
@@ -602,9 +606,12 @@
         }
 
         window.addEventListener('resize', () => {
-            if (camera) { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); }
+            if (camera) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
         });
-        function logError(e) { document.getElementById('error-log').style.display = 'block'; document.getElementById('error-log').innerText += e + "\n"; }
     </script>
 </body>
 
