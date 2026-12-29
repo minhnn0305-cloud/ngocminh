@@ -200,14 +200,14 @@
         <div id="status" class="badge">🌸 Chúc mừng sinh nhật 🌸</div>
         <div class="guide">
             🖐 <b>Xòe:</b> Tung hoa &nbsp;·&nbsp; 👌 <b>Pinch:</b> Xem ảnh &nbsp;·&nbsp; ✊ <b>Nắm:</b> Kết cây
-            &nbsp;·&nbsp; 🤲 <b>2 tay cong:</b> Trái tim
+            &nbsp;·&nbsp; 🤲 <b>2 tay cong:</b> Giấy chúc mừng
         </div>
         <div class="controls-row">
             <button id="btnStart" onclick="startSystem()">Bắt đầu</button>
             <button class="mode-btn active" data-mode="TREE" onclick="setManualMode('TREE')">🌸 Cây hoa</button>
             <button class="mode-btn" data-mode="EXPLODE" onclick="setManualMode('EXPLODE')">✨ Tung hoa</button>
             <button class="mode-btn" data-mode="PHOTO" onclick="setManualMode('PHOTO')">🖼️ Xem ảnh</button>
-            <button class="mode-btn" data-mode="HEART" onclick="setManualMode('HEART')">💖 Trái tim</button>
+            <button class="mode-btn" data-mode="HEART" onclick="setManualMode('HEART')">💌 Thiệp sinh nhật</button>
         </div>
     </div>
 
@@ -220,6 +220,18 @@
         // 1. CẤU HÌNH TÀI NGUYÊN & NỘI DUNG
         // ==========================================
         const TITLE_TEXT = "Chúc mừng sinh nhật"; // Đổi chữ trên ngọn cây ở đây
+        const BIRTHDAY_CARD = {
+            eyebrow: "HAPPY BIRTHDAY",
+            heading: "Chúc Mừng Sinh Nhật",
+            salutation: "Gửi bạn Gia Hân thân mến,",
+            lines: [
+                "Chúc bạn Hân sinh nhật thật nhiều niềm vui,",
+                "luôn xinh đẹp, rạng rỡ và bình an mỗi ngày.",
+                "Mong tuổi mới sẽ mang đến thật nhiều",
+                "hạnh phúc, may mắn và mọi ước mơ đều nở hoa."
+            ],
+            closing: "Chúc sinh nhật thật vui vẻ!"
+        };
         const MUSIC_URL = "./audio.mp3";
         const bgMusic = new Audio(MUSIC_URL);
         bgMusic.loop = true;
@@ -1001,15 +1013,15 @@
             };
         }
 
-        // Tạo tọa độ trái tim 3D sắc nét, rãnh đỉnh rõ ràng và thoáng giữa để chữ I LOVE YOU nổi bật
+        // Tạo vòng hoa anh đào ôm quanh tờ giấy chúc mừng sinh nhật (để khoảng giữa thoáng rõ chữ)
         function sampleHeartPoint() {
-            const t = Math.random() * Math.PI * 2;
-            const shell = 0.66 + 0.34 * Math.pow(Math.random(), 0.48);
-            const s = CONFIG.heartSize * shell;
-            const x = s * Math.pow(Math.sin(t), 3);
-            const y = s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16 + 5.5;
-            const zThickness = (1.1 - shell * 0.72) * 11;
-            const z = (Math.random() - 0.5) * zThickness;
+            const a = Math.random() * Math.PI * 2;
+            const ring = 1.0 + Math.pow(Math.random(), 0.7) * 0.55;
+            const rx = 25.5 * ring;
+            const ry = 28.5 * ring;
+            const x = Math.cos(a) * rx + (Math.random() - 0.5) * 4.5;
+            const y = Math.sin(a) * ry + 5.2 + (Math.random() - 0.5) * 4.5;
+            const z = -12 + (Math.random() - 0.5) * 16;
             return new THREE.Vector3(x, y, z);
         }
 
@@ -1573,18 +1585,276 @@
             return mesh;
         }
 
+        function drawBirthdayCardCanvas(canvas) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const ctx = canvas.getContext('2d');
+            const rng = createSeededRandom(20261229);
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Tạo góc giấy bo nhẹ mềm mại
+            const rad = 36;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(rad, 0);
+            ctx.lineTo(w - rad, 0);
+            ctx.quadraticCurveTo(w, 0, w, rad);
+            ctx.lineTo(w, h - rad);
+            ctx.quadraticCurveTo(w, h, w - rad, h);
+            ctx.lineTo(rad, h);
+            ctx.quadraticCurveTo(0, h, 0, h - rad);
+            ctx.lineTo(0, rad);
+            ctx.quadraticCurveTo(0, 0, rad, 0);
+            ctx.closePath();
+            ctx.clip();
+
+            // Nền giấy mỹ thuật kem hồng ấm (washi stationery paper)
+            const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+            bgGrad.addColorStop(0.0, '#FFFDF9');
+            bgGrad.addColorStop(0.45, '#FFF5EE');
+            bgGrad.addColorStop(1.0, '#FBE9E5');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Vân sợi giấy nhẹ chân thật
+            for (let i = 0; i < 650; i++) {
+                const x = rng() * w;
+                const y = rng() * h;
+                const len = 8 + rng() * 34;
+                const ang = rng() * Math.PI;
+                ctx.strokeStyle = rng() > 0.5
+                    ? `rgba(198, 156, 146, ${0.04 + rng() * 0.05})`
+                    : `rgba(255, 255, 255, ${0.14 + rng() * 0.14})`;
+                ctx.lineWidth = 0.8 + rng() * 1.1;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+                ctx.stroke();
+            }
+
+            // Ánh hồng phấn dịu ở góc trên-phải & dưới-trái
+            const glowTR = ctx.createRadialGradient(w - 110, 120, 20, w - 110, 120, 420);
+            glowTR.addColorStop(0, 'rgba(255, 188, 214, 0.34)');
+            glowTR.addColorStop(1, 'rgba(255, 188, 214, 0)');
+            ctx.fillStyle = glowTR;
+            ctx.fillRect(0, 0, w, h);
+
+            const glowBL = ctx.createRadialGradient(130, h - 130, 20, 130, h - 130, 390);
+            glowBL.addColorStop(0, 'rgba(255, 198, 220, 0.32)');
+            glowBL.addColorStop(1, 'rgba(255, 198, 220, 0)');
+            ctx.fillStyle = glowBL;
+            ctx.fillRect(0, 0, w, h);
+
+            // Khung viền đôi tinh tế kiểu thiệp viết tay
+            ctx.strokeStyle = 'rgba(210, 132, 162, 0.58)';
+            ctx.lineWidth = 3.5;
+            ctx.strokeRect(42, 42, w - 84, h - 84);
+
+            ctx.strokeStyle = 'rgba(218, 168, 144, 0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(58, 58, w - 116, h - 116);
+
+            // Vẽ cành hoa anh đào trang trí góc trên-phải & dưới-trái
+            const cardPalette = {
+                throat: '#c53a6e',
+                center: '#f382ac',
+                mid: '#ffc6dc',
+                outer: '#ffeaf2',
+                tip: '#ffffff'
+            };
+
+            // Cành góc trên-phải
+            ctx.strokeStyle = '#6c4239';
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(w + 10, 88);
+            ctx.quadraticCurveTo(w - 145, 118, w - 285, 220);
+            ctx.stroke();
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(w - 120, 128);
+            ctx.quadraticCurveTo(w - 170, 215, w - 210, 295);
+            ctx.stroke();
+
+            [
+                { x: w - 86, y: 112, r: 52 },
+                { x: w - 170, y: 150, r: 44 },
+                { x: w - 252, y: 204, r: 36 },
+                { x: w - 196, y: 266, r: 34 },
+                { x: w - 112, y: 204, r: 38 }
+            ].forEach(b => drawDetailedSakuraFlower(ctx, b.x, b.y, b.r, rng() * Math.PI * 2, cardPalette, rng));
+
+            // Cành góc dưới-trái
+            ctx.strokeStyle = '#6c4239';
+            ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(-10, h - 115);
+            ctx.quadraticCurveTo(135, h - 135, 270, h - 228);
+            ctx.stroke();
+            ctx.lineWidth = 3.8;
+            ctx.beginPath();
+            ctx.moveTo(118, h - 150);
+            ctx.quadraticCurveTo(165, h - 235, 206, h - 295);
+            ctx.stroke();
+
+            [
+                { x: 90, y: h - 122, r: 48 },
+                { x: 174, y: h - 166, r: 42 },
+                { x: 252, y: h - 220, r: 34 },
+                { x: 186, y: h - 266, r: 32 }
+            ].forEach(b => drawDetailedSakuraFlower(ctx, b.x, b.y, b.r, rng() * Math.PI * 2, cardPalette, rng));
+
+            // Cánh hoa rơi lất phất trên mặt giấy
+            for (let i = 0; i < 16; i++) {
+                const px = 95 + rng() * (w - 190);
+                const py = 95 + rng() * (h - 190);
+                if (py > 340 && py < 1180 && px > 150 && px < w - 150) continue;
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(rng() * Math.PI * 2);
+                ctx.fillStyle = `rgba(246, 152, 188, ${0.28 + rng() * 0.25})`;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 12 + rng() * 8, 6 + rng() * 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Dòng kẻ thư thanh mảnh như tờ giấy viết tay
+            ctx.strokeStyle = 'rgba(186, 132, 152, 0.22)';
+            ctx.lineWidth = 1.6;
+            const lineStartY = 672;
+            const lineGap = 104;
+            for (let i = 0; i < 5; i++) {
+                const ly = lineStartY + i * lineGap;
+                ctx.beginPath();
+                ctx.moveTo(126, ly);
+                ctx.lineTo(w - 126, ly);
+                ctx.stroke();
+            }
+
+            // Tiêu đề nhỏ phía trên
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#C7648A';
+            ctx.font = '600 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
+            ctx.fillText(`✿   ${BIRTHDAY_CARD.eyebrow}   ✿`, w / 2, 224);
+
+            // Tiêu đề chính thư pháp
+            ctx.fillStyle = '#8B214A';
+            ctx.font = 'italic 700 88px "Playfair Display", Georgia, serif';
+            ctx.fillText(BIRTHDAY_CARD.heading, w / 2, 338, w - 170);
+
+            // Đường phân cách hoa nhỏ
+            ctx.strokeStyle = 'rgba(205, 118, 150, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w / 2 - 210, 418);
+            ctx.lineTo(w / 2 - 36, 418);
+            ctx.moveTo(w / 2 + 36, 418);
+            ctx.lineTo(w / 2 + 210, 418);
+            ctx.stroke();
+            drawDetailedSakuraFlower(ctx, w / 2, 418, 22, 0.1, cardPalette, rng);
+
+            // Lời chào đầu thư
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#6B2442';
+            ctx.font = 'italic 700 44px "Playfair Display", Georgia, serif';
+            ctx.fillText(BIRTHDAY_CARD.salutation, 134, 548, w - 268);
+
+            // Nội dung lời chúc trên các dòng kẻ giấy
+            ctx.fillStyle = '#472534';
+            ctx.font = '500 37px "Be Vietnam Pro", "Segoe UI", sans-serif';
+            BIRTHDAY_CARD.lines.forEach((line, idx) => {
+                ctx.fillText(line, 134, lineStartY + idx * lineGap - 22, w - 268);
+            });
+
+            // Lời kết chúc mừng cuối thư
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#9C2B58';
+            ctx.font = 'italic 700 48px "Playfair Display", Georgia, serif';
+            ctx.fillText(BIRTHDAY_CARD.closing, w - 235, 1245, w - 340);
+
+            // Con dấu sáp hồng hoa anh đào góc dưới-phải
+            const sealX = w - 152;
+            const sealY = 1264;
+            const sealGrad = ctx.createRadialGradient(sealX - 12, sealY - 12, 8, sealX, sealY, 56);
+            sealGrad.addColorStop(0, '#F07DA8');
+            sealGrad.addColorStop(0.65, '#C94475');
+            sealGrad.addColorStop(1, '#8F234B');
+            ctx.fillStyle = sealGrad;
+            ctx.beginPath();
+            ctx.arc(sealX, sealY, 54, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(255, 224, 236, 0.65)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(sealX, sealY, 43, 0, Math.PI * 2);
+            ctx.stroke();
+            drawDetailedSakuraFlower(ctx, sealX, sealY, 27, 0.3, cardPalette, rng);
+
+            ctx.restore();
+        }
+
+        let birthdayCardCanvas, birthdayCardTexture;
+
+        function createBirthdayCardMesh() {
+            const group = new THREE.Group();
+
+            birthdayCardCanvas = document.createElement('canvas');
+            birthdayCardCanvas.width = 1200;
+            birthdayCardCanvas.height = 1560;
+            drawBirthdayCardCanvas(birthdayCardCanvas);
+
+            birthdayCardTexture = new THREE.CanvasTexture(birthdayCardCanvas);
+            birthdayCardTexture.anisotropy = 4;
+
+            // Tờ giấy có độ cong nhẹ tự nhiên trong không gian 3D
+            const cardW = 31;
+            const cardH = 40.3;
+            const geo = new THREE.PlaneGeometry(cardW, cardH, 20, 20);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const curlZ = -0.0085 * x * x + 0.003 * y * y;
+                pos.setZ(i, curlZ);
+            }
+            geo.computeVertexNormals();
+
+            const mat = new THREE.MeshBasicMaterial({
+                map: birthdayCardTexture,
+                transparent: true,
+                side: THREE.DoubleSide
+            });
+            const cardMesh = new THREE.Mesh(geo, mat);
+            cardMesh.renderOrder = 15;
+            group.add(cardMesh);
+
+            // Hào quang hồng ấm dịu phía sau tờ giấy chúc mừng
+            const glowMat = new THREE.SpriteMaterial({
+                map: createSoftGlowTexture('rgba(255, 214, 230, 0.55)', 'rgba(255, 138, 184, 0.16)'),
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const glow = new THREE.Sprite(glowMat);
+            glow.scale.set(66, 78, 1);
+            glow.position.z = -3.5;
+            glow.renderOrder = 13;
+            group.add(glow);
+
+            group.position.set(0, 5.2, 26);
+            group.scale.set(0, 0, 0);
+            group.visible = false;
+            scene.add(group);
+            return group;
+        }
+
         function createDecorations() {
-            loveTextMesh = createTextMesh(
-                'Chúc bạn Hân sinh nhật vui vẻ',
-                'italic 700 120px "Playfair Display", "Times New Roman", serif',
-                '#FFF5F9',
-                '#FF2E74',
-                38,
-                8.5,
-                'rgba(60, 10, 32, 0.85)'
-            );
-            loveTextMesh.position.set(0, 5.5, 14);
-            loveTextMesh.visible = false;
+            loveTextMesh = createBirthdayCardMesh();
 
             titleMesh = createTextMesh(
                 TITLE_TEXT,
@@ -1711,6 +1981,17 @@
             createPhotos();
             createDecorations();
             setupPointerControls(renderer.domElement);
+
+            // Vẽ lại tờ giấy chúc mừng sắc nét sau khi font tiếng Việt tải xong
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    if (birthdayCardCanvas && birthdayCardTexture) {
+                        drawBirthdayCardCanvas(birthdayCardCanvas);
+                        birthdayCardTexture.needsUpdate = true;
+                    }
+                });
+            }
+
             animate();
         }
 
@@ -1742,27 +2023,28 @@
             if (targetState === 'TREE') {
                 group.rotation.y = targetRotY;
             } else if (targetState === 'HEART') {
-                group.rotation.y += (Math.sin(heartRotation) * 0.36 - group.rotation.y) * 0.08;
+                group.rotation.y += (Math.sin(heartRotation) * 0.14 - group.rotation.y) * 0.08;
             } else {
-                group.rotation.y += (targetRotY - group.rotation.y) * 0.08;
+                group.rotation.y += (targetRotY - group.rotation.y) * 0.1;
             }
         }
 
         let autoTreeAngle = 0;
         let explodeSpinAngle = 0;
         const zeroVec = new THREE.Vector3(0, 0, 0);
+        const cardFullScale = new THREE.Vector3(1, 1, 1);
         const tmpVec = new THREE.Vector3();
 
         function animate() {
             requestAnimationFrame(animate);
             const time = performance.now() * 0.001;
-            const speed = 0.062;
+            const speed = 0.068;
 
             const desiredTreeBlend = state === 'TREE' ? 1.0 : 0.0;
             treeBlend += (desiredTreeBlend - treeBlend) * 0.075;
 
-            const targetSizeScale = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.44 : 0.48);
-            const targetBlossomOpacity = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.94 : 0.68);
+            const targetSizeScale = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.46 : 0.48);
+            const targetBlossomOpacity = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.78 : 0.68);
             currentSizeScale += (targetSizeScale - currentSizeScale) * 0.08;
             currentBlossomOpacity += (targetBlossomOpacity - currentBlossomOpacity) * 0.08;
 
@@ -1770,8 +2052,8 @@
                 autoTreeAngle += 0.0022;
             }
             if (!isDragging && state === 'EXPLODE') {
-                // Tự động xoay vòng ảnh nhẹ nhàng để thấy rõ từng tấm một khi tung hoa
-                explodeSpinAngle += 0.0055;
+                // Tự động xoay vòng ảnh nhanh và mượt để lần lượt xem từng tấm khi tung hoa
+                explodeSpinAngle += 0.0135;
             }
             manualRotY += (targetManualRotY - manualRotY) * 0.08;
 
@@ -1783,7 +2065,7 @@
             // Đồng bộ xoay thân cây với tán hoa
             treeRootGroup.rotation.y = treeRotY;
 
-            // Ẩn dần thân cây & mặt đất khi chuyển sang Tung hoa / Xem ảnh / Trái tim
+            // Ẩn dần thân cây & mặt đất khi chuyển sang Tung hoa / Xem ảnh / Thiệp sinh nhật
             trunkMesh.material.opacity = treeBlend;
             trunkMesh.visible = treeBlend > 0.015;
             groundMesh.material.opacity = treeBlend;
@@ -1795,11 +2077,22 @@
             updateMorphPoints(sparkleGroup, state, speed, activeRotY, time);
             update3DFallingPetals(time);
 
-            // Điều chỉnh chữ nổi
-            loveTextMesh.visible = state === 'HEART';
+            // Điều chỉnh chữ trên ngọn cây & tờ giấy chúc mừng sinh nhật 3D
             titleMesh.visible = state === 'TREE';
             if (titleMesh.visible) {
                 titleMesh.position.y = 36.2 + Math.sin(time * 1.4) * 0.45;
+            }
+
+            if (state === 'HEART') {
+                heartRotation += 0.012;
+                loveTextMesh.visible = true;
+                loveTextMesh.scale.lerp(cardFullScale, 0.1);
+                loveTextMesh.position.y = 5.2 + Math.sin(time * 1.5) * 0.65;
+                loveTextMesh.rotation.y = Math.sin(time * 0.85) * 0.075;
+                loveTextMesh.rotation.x = Math.cos(time * 0.7) * 0.025;
+            } else {
+                loveTextMesh.scale.lerp(zeroVec, 0.16);
+                if (loveTextMesh.scale.x < 0.03) loveTextMesh.visible = false;
             }
 
             if (state === 'TREE') {
@@ -1808,10 +2101,6 @@
                     if (m.scale.x < 0.03) m.visible = false;
                 });
             } else if (state === 'HEART') {
-                heartRotation += 0.012;
-                const pulse = 1 + Math.sin(time * 3.1) * 0.05;
-                loveTextMesh.scale.set(pulse, pulse, 1);
-                loveTextMesh.lookAt(camera.position);
                 photoMeshes.forEach(m => {
                     m.scale.lerp(zeroVec, 0.18);
                     if (m.scale.x < 0.03) m.visible = false;
@@ -1827,10 +2116,10 @@
                     const angle = baseAngle + i * angleStep;
                     const x = Math.sin(angle) * CONFIG.photoOrbitRadius;
                     const z = Math.cos(angle) * CONFIG.photoOrbitRadius;
-                    const y = 3.5 + Math.sin(time * 1.0 + i * 0.85) * 2.4;
+                    const y = 3.5 + Math.sin(time * 1.3 + i * 0.85) * 2.4;
 
                     tmpVec.set(x, y, z);
-                    mesh.position.lerp(tmpVec, 0.12);
+                    mesh.position.lerp(tmpVec, 0.18);
                     mesh.lookAt(camera.position);
 
                     if (z > maxZ) {
@@ -1842,7 +2131,7 @@
                     const frontRatio = Math.max(0, (z + CONFIG.photoOrbitRadius) / (2 * CONFIG.photoOrbitRadius));
                     const s = 0.58 + Math.pow(frontRatio, 2.2) * 1.28;
                     tmpVec.set(s, s, s);
-                    mesh.scale.lerp(tmpVec, 0.12);
+                    mesh.scale.lerp(tmpVec, 0.16);
                 });
                 selectedIndex = bestIdx;
             } else if (state === 'PHOTO') {
@@ -1850,9 +2139,9 @@
                     if (i === selectedIndex) {
                         mesh.visible = true;
                         tmpVec.set(0, 3.5, 58);
-                        mesh.position.lerp(tmpVec, 0.11);
+                        mesh.position.lerp(tmpVec, 0.12);
                         tmpVec.set(4.1, 4.1, 4.1);
-                        mesh.scale.lerp(tmpVec, 0.11);
+                        mesh.scale.lerp(tmpVec, 0.12);
                         mesh.lookAt(camera.position);
                     } else {
                         mesh.scale.lerp(zeroVec, 0.16);
@@ -1886,7 +2175,7 @@
                     selectedIndex = (selectedIndex + 1) % photoMeshes.length;
                 }
                 updateStatusBadge('PHOTO', `👌 Xem Ảnh (${selectedIndex + 1}/${photoMeshes.length})`, '#C4F5FF');
-            } else if (mode === 'HEART') updateStatusBadge('HEART', '🤲 Trái Tim Yêu Thương', '#FF8FBE');
+            } else if (mode === 'HEART') updateStatusBadge('HEART', '💌 Chúc Mừng Sinh Nhật 💌', '#FFD5E6');
         }
 
         function setupPointerControls(domEl) {
@@ -1952,7 +2241,7 @@
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
                     ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
 
-                    // Kiểm tra 2 tay ghép trái tim
+                    // Kiểm tra 2 tay cong mở tờ giấy chúc mừng sinh nhật
                     if (results.multiHandLandmarks && results.multiHandLandmarks.length === 2) {
                         const [hand1, hand2] = results.multiHandLandmarks;
                         const thumb1 = hand1[4], index1 = hand1[8];
@@ -1963,8 +2252,13 @@
                         const avgY1 = (thumb1.y + index1.y) / 2;
                         const avgY2 = (thumb2.y + index2.y) / 2;
 
-                        if (thumbDist < 0.08 && indexDist > 0.15 && Math.abs(avgY1 - avgY2) < 0.1) {
-                            updateStatusBadge('HEART', '🤲 2 Tay Ghép Trái Tim', '#FF8FBE');
+                        const isTwoHandsCurved = Math.abs(avgY1 - avgY2) < 0.14 && (
+                            (thumbDist < 0.12 && indexDist < 0.16) ||
+                            (thumbDist < 0.11 && indexDist > 0.12 && indexDist < 0.36)
+                        );
+
+                        if (isTwoHandsCurved) {
+                            updateStatusBadge('HEART', '💌 Chúc Mừng Sinh Nhật 💌', '#FFD5E6');
                             return;
                         }
                     }
