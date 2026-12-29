@@ -200,14 +200,14 @@
         <div id="status" class="badge">🌸 Chúc mừng sinh nhật 🌸</div>
         <div class="guide">
             🖐 <b>Xòe:</b> Tung hoa &nbsp;·&nbsp; 👌 <b>Pinch:</b> Xem ảnh &nbsp;·&nbsp; ✊ <b>Nắm:</b> Kết cây
-            &nbsp;·&nbsp; 🤲 <b>2 tay cong:</b> Trái tim
+            &nbsp;·&nbsp; 🤲 <b>2 tay cong:</b> Sinh nhật vui vẻ
         </div>
         <div class="controls-row">
             <button id="btnStart" onclick="startSystem()">Bắt đầu</button>
             <button class="mode-btn active" data-mode="TREE" onclick="setManualMode('TREE')">🌸 Cây hoa</button>
             <button class="mode-btn" data-mode="EXPLODE" onclick="setManualMode('EXPLODE')">✨ Tung hoa</button>
             <button class="mode-btn" data-mode="PHOTO" onclick="setManualMode('PHOTO')">🖼️ Xem ảnh</button>
-            <button class="mode-btn" data-mode="HEART" onclick="setManualMode('HEART')">💖 Trái tim</button>
+            <button class="mode-btn" data-mode="HEART" onclick="setManualMode('HEART')">🎂 Sinh nhật vui vẻ</button>
         </div>
     </div>
 
@@ -220,6 +220,8 @@
         // 1. CẤU HÌNH TÀI NGUYÊN & NỘI DUNG
         // ==========================================
         const TITLE_TEXT = "Chúc mừng sinh nhật"; // Đổi chữ trên ngọn cây ở đây
+        const GESTURE_TEXT_LINE1 = "Sinh Nhật";   // Dòng 1 khi ghép 2 tay cong
+        const GESTURE_TEXT_LINE2 = "Vui Vẻ";      // Dòng 2 khi ghép 2 tay cong
         const MUSIC_URL = "./audio.mp3";
         const bgMusic = new Audio(MUSIC_URL);
         bgMusic.loop = true;
@@ -1000,16 +1002,106 @@
             };
         }
 
-        // Tạo tọa độ trái tim 3D sắc nét, rãnh đỉnh rõ ràng và thoáng giữa để chữ I LOVE YOU nổi bật
+        // Tạo tập điểm 3D cho dòng chữ "Sinh Nhật / Vui Vẻ" kết bằng hoa anh đào
+        let birthdayTextPoints = [];
+
+        function buildBirthdayTextPoints() {
+            const canvas = document.createElement('canvas');
+            const w = 1024;
+            const h = 460;
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            ctx.font = '700 132px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+            ctx.fillText(GESTURE_TEXT_LINE1, w / 2, 152, w - 60);
+
+            ctx.font = '700 142px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+            ctx.fillText(GESTURE_TEXT_LINE2, w / 2, 326, w - 60);
+
+            const imgData = ctx.getImageData(0, 0, w, h).data;
+            const rawPts = [];
+            let minX = w, maxX = 0, minY = h, maxY = 0;
+
+            for (let y = 0; y < h; y += 2) {
+                for (let x = 0; x < w; x += 2) {
+                    const alpha = imgData[(y * w + x) * 4 + 3];
+                    if (alpha > 125) {
+                        rawPts.push({ x, y });
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+
+            if (rawPts.length === 0) return [];
+
+            const spanX = Math.max(1, maxX - minX);
+            const spanY = Math.max(1, maxY - minY);
+            const midX = (minX + maxX) * 0.5;
+            const midY = (minY + maxY) * 0.5;
+
+            // Tỉ lệ phù hợp cả màn hình máy tính lẫn điện thoại
+            const targetWidth = 54;
+            const scale = targetWidth / spanX;
+            const pts = [];
+            for (let i = 0; i < rawPts.length; i++) {
+                pts.push({
+                    x: (rawPts[i].x - midX) * scale,
+                    y: -(rawPts[i].y - midY) * scale + 4.5
+                });
+            }
+            return pts;
+        }
+
         function sampleHeartPoint() {
-            const t = Math.random() * Math.PI * 2;
-            const shell = 0.66 + 0.34 * Math.pow(Math.random(), 0.48);
-            const s = CONFIG.heartSize * shell;
-            const x = s * Math.pow(Math.sin(t), 3);
-            const y = s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16 + 5.5;
-            const zThickness = (1.1 - shell * 0.72) * 11;
-            const z = (Math.random() - 0.5) * zThickness;
-            return new THREE.Vector3(x, y, z);
+            if (birthdayTextPoints.length === 0) {
+                birthdayTextPoints = buildBirthdayTextPoints();
+            }
+            if (birthdayTextPoints.length === 0) {
+                return new THREE.Vector3(0, 4.5, 0);
+            }
+            const pt = birthdayTextPoints[Math.floor(Math.random() * birthdayTextPoints.length)];
+            return new THREE.Vector3(
+                pt.x + (Math.random() - 0.5) * 0.28,
+                pt.y + (Math.random() - 0.5) * 0.28,
+                (Math.random() - 0.5) * 2.4
+            );
+        }
+
+        function refreshBirthdayTextTargets() {
+            const nextPts = buildBirthdayTextPoints();
+            if (nextPts.length === 0) return;
+            birthdayTextPoints = nextPts;
+
+            blossomGroups.forEach(group => {
+                const heartArr = group.geometry.userData.heart;
+                const count = heartArr.length / 3;
+                for (let i = 0; i < count; i++) {
+                    const p = sampleHeartPoint();
+                    heartArr[i * 3] = p.x;
+                    heartArr[i * 3 + 1] = p.y;
+                    heartArr[i * 3 + 2] = p.z;
+                }
+            });
+
+            if (sparkleGroup) {
+                const heartArr = sparkleGroup.geometry.userData.heart;
+                const count = heartArr.length / 3;
+                for (let i = 0; i < count; i++) {
+                    const p = sampleHeartPoint();
+                    heartArr[i * 3] = p.x + (Math.random() - 0.5) * 7.5;
+                    heartArr[i * 3 + 1] = p.y + (Math.random() - 0.5) * 6.5;
+                    heartArr[i * 3 + 2] = (Math.random() - 0.5) * 10;
+                }
+            }
         }
 
         // ==========================================
@@ -1573,17 +1665,7 @@
         }
 
         function createDecorations() {
-            loveTextMesh = createTextMesh(
-                'I LOVE YOU',
-                'italic 700 120px "Playfair Display", "Times New Roman", serif',
-                '#FFF5F9',
-                '#FF2E74',
-                38,
-                8.5,
-                'rgba(60, 10, 32, 0.85)'
-            );
-            loveTextMesh.position.set(0, 5.5, 14);
-            loveTextMesh.visible = false;
+            loveTextMesh = null;
 
             titleMesh = createTextMesh(
                 TITLE_TEXT,
@@ -1710,6 +1792,14 @@
             createPhotos();
             createDecorations();
             setupPointerControls(renderer.domElement);
+
+            // Cập nhật lại tọa độ chữ hoa anh đào sau khi font tiếng Việt tải xong
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    refreshBirthdayTextTargets();
+                });
+            }
+
             animate();
         }
 
@@ -1741,7 +1831,7 @@
             if (targetState === 'TREE') {
                 group.rotation.y = targetRotY;
             } else if (targetState === 'HEART') {
-                group.rotation.y += (Math.sin(heartRotation) * 0.36 - group.rotation.y) * 0.08;
+                group.rotation.y += (Math.sin(heartRotation) * 0.13 - group.rotation.y) * 0.1;
             } else {
                 group.rotation.y += (targetRotY - group.rotation.y) * 0.06;
             }
@@ -1754,14 +1844,14 @@
         function animate() {
             requestAnimationFrame(animate);
             const time = performance.now() * 0.001;
-            const speed = 0.062;
+            const speed = state === 'HEART' ? 0.075 : 0.062;
 
             const desiredTreeBlend = state === 'TREE' ? 1.0 : 0.0;
             treeBlend += (desiredTreeBlend - treeBlend) * 0.075;
 
-            const targetSizeScale = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.44 : 0.48);
-            const targetBlossomOpacity = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.94 : 0.68);
-            currentSizeScale += (targetSizeScale - currentSizeScale) * 0.08;
+            const targetSizeScale = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.27 : 0.48);
+            const targetBlossomOpacity = state === 'TREE' ? 1.0 : (state === 'HEART' ? 0.96 : 0.68);
+            currentSizeScale += (targetSizeScale - currentSizeScale) * 0.085;
             currentBlossomOpacity += (targetBlossomOpacity - currentBlossomOpacity) * 0.08;
 
             if (!isDragging && state === 'TREE') {
@@ -1776,7 +1866,7 @@
             // Đồng bộ xoay thân cây với tán hoa
             treeRootGroup.rotation.y = treeRotY;
 
-            // Ẩn dần thân cây & mặt đất khi chuyển sang Tung hoa / Xem ảnh / Trái tim
+            // Ẩn dần thân cây & mặt đất khi chuyển sang Tung hoa / Xem ảnh / Chữ Sinh nhật vui vẻ
             trunkMesh.material.opacity = treeBlend;
             trunkMesh.visible = treeBlend > 0.015;
             groundMesh.material.opacity = treeBlend;
@@ -1788,8 +1878,7 @@
             updateMorphPoints(sparkleGroup, state, speed, activeRotY, time);
             update3DFallingPetals(time);
 
-            // Điều chỉnh chữ nổi
-            loveTextMesh.visible = state === 'HEART';
+            // Điều chỉnh chữ nổi trên ngọn cây
             titleMesh.visible = state === 'TREE';
             if (titleMesh.visible) {
                 titleMesh.position.y = 36.2 + Math.sin(time * 1.4) * 0.45;
@@ -1801,10 +1890,7 @@
                     if (m.scale.x < 0.03) m.visible = false;
                 });
             } else if (state === 'HEART') {
-                heartRotation += 0.012;
-                const pulse = 1 + Math.sin(time * 3.1) * 0.05;
-                loveTextMesh.scale.set(pulse, pulse, 1);
-                loveTextMesh.lookAt(camera.position);
+                heartRotation += 0.014;
                 photoMeshes.forEach(m => {
                     m.scale.lerp(zeroVec, 0.18);
                     if (m.scale.x < 0.03) m.visible = false;
@@ -1877,7 +1963,7 @@
                     selectedIndex = (selectedIndex + 1) % photoMeshes.length;
                 }
                 updateStatusBadge('PHOTO', `👌 Xem Ảnh (${selectedIndex + 1}/${photoMeshes.length})`, '#C4F5FF');
-            } else if (mode === 'HEART') updateStatusBadge('HEART', '🤲 Trái Tim Yêu Thương', '#FF8FBE');
+            } else if (mode === 'HEART') updateStatusBadge('HEART', '🎂 Sinh Nhật Vui Vẻ 🎂', '#FFB3D1');
         }
 
         function setupPointerControls(domEl) {
@@ -1943,7 +2029,7 @@
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
                     ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
 
-                    // Kiểm tra 2 tay ghép trái tim
+                    // Kiểm tra 2 tay cong ghép thành chữ "Sinh Nhật Vui Vẻ"
                     if (results.multiHandLandmarks && results.multiHandLandmarks.length === 2) {
                         const [hand1, hand2] = results.multiHandLandmarks;
                         const thumb1 = hand1[4], index1 = hand1[8];
@@ -1954,8 +2040,13 @@
                         const avgY1 = (thumb1.y + index1.y) / 2;
                         const avgY2 = (thumb2.y + index2.y) / 2;
 
-                        if (thumbDist < 0.08 && indexDist > 0.15 && Math.abs(avgY1 - avgY2) < 0.1) {
-                            updateStatusBadge('HEART', '🤲 2 Tay Ghép Trái Tim', '#FF8FBE');
+                        const isTwoHandsCurved = Math.abs(avgY1 - avgY2) < 0.14 && (
+                            (thumbDist < 0.12 && indexDist < 0.16) ||
+                            (thumbDist < 0.11 && indexDist > 0.12 && indexDist < 0.36)
+                        );
+
+                        if (isTwoHandsCurved) {
+                            updateStatusBadge('HEART', '🎂 Sinh Nhật Vui Vẻ 🎂', '#FFB3D1');
                             return;
                         }
                     }
