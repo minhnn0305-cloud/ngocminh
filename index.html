@@ -220,6 +220,7 @@
         // 1. CẤU HÌNH TÀI NGUYÊN & NỘI DUNG
         // ==========================================
         const TITLE_TEXT = "Chúc mừng sinh nhật"; // Đổi chữ trên ngọn cây ở đây
+        const PHOTO_SPIN_SPEED = -0.011;         // Tốc độ 2x, dấu âm để xoay ngược chiều lại
         const BIRTHDAY_CARD = {
             eyebrow: "HAPPY BIRTHDAY",
             heading: "Chúc Mừng Sinh Nhật",
@@ -1719,11 +1720,11 @@
             }
 
             // Dòng kẻ thư thanh mảnh như tờ giấy viết tay
-            ctx.strokeStyle = 'rgba(186, 132, 152, 0.22)';
+            ctx.strokeStyle = 'rgba(186, 132, 152, 0.24)';
             ctx.lineWidth = 1.6;
-            const lineStartY = 672;
-            const lineGap = 104;
-            for (let i = 0; i < 5; i++) {
+            const lineStartY = 708;
+            const lineGap = 114;
+            for (let i = 0; i < 4; i++) {
                 const ly = lineStartY + i * lineGap;
                 ctx.beginPath();
                 ctx.moveTo(126, ly);
@@ -1734,7 +1735,7 @@
             // Tiêu đề nhỏ phía trên
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#C7648A';
+            ctx.fillStyle = '#B24B74';
             ctx.font = '600 28px "Be Vietnam Pro", "Segoe UI", sans-serif';
             ctx.fillText(`✿   ${BIRTHDAY_CARD.eyebrow}   ✿`, w / 2, 224);
 
@@ -1757,14 +1758,31 @@
             // Lời chào đầu thư
             ctx.textAlign = 'left';
             ctx.fillStyle = '#6B2442';
-            ctx.font = 'italic 700 44px "Playfair Display", Georgia, serif';
-            ctx.fillText(BIRTHDAY_CARD.salutation, 134, 548, w - 268);
+            ctx.font = 'italic 700 46px "Playfair Display", Georgia, serif';
+            ctx.fillText(BIRTHDAY_CARD.salutation, 134, 566, w - 268);
 
-            // Nội dung lời chúc trên các dòng kẻ giấy
+            // Tự động xuống dòng gọn đẹp trên các dòng kẻ giấy
             ctx.fillStyle = '#472534';
-            ctx.font = '500 37px "Be Vietnam Pro", "Segoe UI", sans-serif';
-            BIRTHDAY_CARD.lines.forEach((line, idx) => {
-                ctx.fillText(line, 134, lineStartY + idx * lineGap - 22, w - 268);
+            ctx.font = '500 41px "Be Vietnam Pro", "Segoe UI", sans-serif';
+            const maxLineWidth = w - 276;
+            const wrappedLines = [];
+            BIRTHDAY_CARD.lines.forEach(paragraph => {
+                const words = paragraph.trim().split(/\s+/);
+                let current = '';
+                words.forEach(word => {
+                    const test = current ? `${current} ${word}` : word;
+                    if (ctx.measureText(test).width > maxLineWidth && current) {
+                        wrappedLines.push(current);
+                        current = word;
+                    } else {
+                        current = test;
+                    }
+                });
+                if (current) wrappedLines.push(current);
+            });
+
+            wrappedLines.forEach((line, idx) => {
+                ctx.fillText(line, 134, lineStartY + idx * lineGap - 24, maxLineWidth);
             });
 
             // Lời kết chúc mừng cuối thư
@@ -2049,8 +2067,8 @@
                 autoTreeAngle += 0.0022;
             }
             if (!isDragging && state === 'EXPLODE') {
-                // Tự động xoay vòng ảnh nhanh và mượt để lần lượt xem từng tấm khi tung hoa
-                explodeSpinAngle += 0.0135;
+                // Tự động xoay vòng ảnh ngược chiều với tốc độ 2x để xem lần lượt từng tấm
+                explodeSpinAngle += PHOTO_SPIN_SPEED;
             }
             manualRotY += (targetManualRotY - manualRotY) * 0.08;
 
