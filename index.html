@@ -1744,11 +1744,12 @@
             } else if (targetState === 'HEART') {
                 group.rotation.y += (Math.sin(heartRotation) * 0.36 - group.rotation.y) * 0.08;
             } else {
-                group.rotation.y += (targetRotY - group.rotation.y) * 0.06;
+                group.rotation.y += (targetRotY - group.rotation.y) * 0.08;
             }
         }
 
         let autoTreeAngle = 0;
+        let explodeSpinAngle = 0;
         const zeroVec = new THREE.Vector3(0, 0, 0);
         const tmpVec = new THREE.Vector3();
 
@@ -1768,9 +1769,14 @@
             if (!isDragging && state === 'TREE') {
                 autoTreeAngle += 0.0022;
             }
+            if (!isDragging && state === 'EXPLODE') {
+                // Tự động xoay vòng ảnh nhẹ nhàng để thấy rõ từng tấm một khi tung hoa
+                explodeSpinAngle += 0.0055;
+            }
             manualRotY += (targetManualRotY - manualRotY) * 0.08;
 
-            const handRotY = (handX - 0.5) * 2.8 + manualRotY;
+            // Đảo chiều handX (0.5 - handX) để xoay cùng hướng tự nhiên với tay nhìn ngoài đời
+            const handRotY = explodeSpinAngle + (0.5 - handX) * 3.2 + manualRotY;
             const treeRotY = autoTreeAngle + manualRotY;
             const activeRotY = state === 'TREE' ? treeRotY : handRotY;
 
@@ -1821,10 +1827,10 @@
                     const angle = baseAngle + i * angleStep;
                     const x = Math.sin(angle) * CONFIG.photoOrbitRadius;
                     const z = Math.cos(angle) * CONFIG.photoOrbitRadius;
-                    const y = 3.5 + Math.sin(time * 1.1 + i * 0.9) * 3.0;
+                    const y = 3.5 + Math.sin(time * 1.0 + i * 0.85) * 2.4;
 
                     tmpVec.set(x, y, z);
-                    mesh.position.lerp(tmpVec, 0.1);
+                    mesh.position.lerp(tmpVec, 0.12);
                     mesh.lookAt(camera.position);
 
                     if (z > maxZ) {
@@ -1832,9 +1838,11 @@
                         bestIdx = i;
                     }
 
-                    const s = z > 4 ? 1.05 + (z / CONFIG.photoOrbitRadius) * 0.72 : 0.68;
+                    // Phóng to êm tấm ảnh đang tiến ra phía trước để nhìn rõ từng ảnh
+                    const frontRatio = Math.max(0, (z + CONFIG.photoOrbitRadius) / (2 * CONFIG.photoOrbitRadius));
+                    const s = 0.58 + Math.pow(frontRatio, 2.2) * 1.28;
                     tmpVec.set(s, s, s);
-                    mesh.scale.lerp(tmpVec, 0.1);
+                    mesh.scale.lerp(tmpVec, 0.12);
                 });
                 selectedIndex = bestIdx;
             } else if (state === 'PHOTO') {
